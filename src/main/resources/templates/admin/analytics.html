@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Analytics')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container-fluid px-lg-4 py-4">
+    <div class="row g-4">
+        <div class="col-lg-2"><div th:replace="~{fragments/layout :: adminSidebar('analytics')}"></div></div>
+        <div class="col-lg-10">
+            <h3 class="fw-bold mb-4">Marketplace Analytics</h3>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="sk-card p-4">
+                        <h6 class="fw-bold mb-3">Products by Category</h6>
+                        <div class="small text-muted" th:if="${stats.productsByCategory.isEmpty()}">No data yet.</div>
+                        <div th:each="entry : ${stats.productsByCategory}" class="mb-2">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span th:text="${entry.key}">Category</span>
+                                <strong th:text="${entry.value}">0</strong>
+                            </div>
+                            <div class="progress" style="height:8px;">
+                                <div class="progress-bar" style="background:#0F766E;"
+                                     th:styleappend="'width:' + (${stats.totalProducts > 0 ? (entry.value * 100 / stats.totalProducts) : 0}) + '%'"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="sk-card p-4">
+                        <h6 class="fw-bold mb-3">Exchanges by Status</h6>
+                        <div class="small text-muted" th:if="${stats.exchangesByStatus.isEmpty()}">No exchanges yet.</div>
+                        <div th:each="entry : ${stats.exchangesByStatus}" class="mb-2">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span th:text="${entry.key}">STATUS</span>
+                                <strong th:text="${entry.value}">0</strong>
+                            </div>
+                            <div class="progress" style="height:8px;">
+                                <div class="progress-bar bg-primary"
+                                     th:styleappend="'width:' + (${stats.totalExchanges > 0 ? (entry.value * 100 / stats.totalExchanges) : 0}) + '%'"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${profileUser.fullName})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container py-4">
+    <div class="sk-card p-3 p-md-4 mb-4 d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-3 gap-md-4">
+        <img th:if="${profileUser.profileImageUrl != null}" th:src="${profileUser.profileImageUrl}" class="sk-avatar sk-avatar-lg">
+        <span th:if="${profileUser.profileImageUrl == null}" class="sk-avatar sk-avatar-lg" th:text="${#strings.substring(profileUser.fullName,0,1).toUpperCase()}">U</span>
+        <div>
+            <h3 class="fw-bold mb-1" th:text="${profileUser.fullName}">User</h3>
+            <div class="small text-muted mb-2">
+                <i class="bi bi-star-fill text-warning me-1"></i><span th:text="${profileUser.averageRating}">0.0</span>
+                (<span th:text="${profileUser.reviewCount}">0</span> reviews) •
+                <span th:text="${profileUser.completedExchangesCount}">0</span> completed swaps
+                <span th:if="${profileUser.city != null}"> • <i class="bi bi-geo-alt me-1"></i><span th:text="${profileUser.city}"></span></span>
+            </div>
+            <p class="small mb-0 text-muted" th:if="${profileUser.bio != null}" th:text="${profileUser.bio}">Bio</p>
+        </div>
+    </div>
+    <h4 class="fw-bold mb-3">Available Listings (<span th:text="${listings.size()}">0</span>)</h4>
+    <div class="sk-product-grid mb-5" th:if="${!listings.isEmpty()}">
+        <div th:each="p : ${listings}">
+            <div th:replace="~{fragments/layout :: productCard(${p})}"></div>
+        </div>
+    </div>
+    <h4 class="fw-bold mb-3">Member Reviews (<span th:text="${reviews.size()}">0</span>)</h4>
+    <div class="sk-card p-4 text-muted small" th:if="${reviews.isEmpty()}">No reviews yet.</div>
+    <div class="d-flex flex-column gap-3">
+        <div th:each="r : ${reviews}" class="sk-card p-3">
+            <div class="d-flex justify-content-between">
+                <strong th:text="${r.reviewerName}">Reviewer</strong>
+                <span class="text-warning fw-bold"><i class="bi bi-star-fill me-1"></i><span th:text="${r.rating}">5</span>/5</span>
+            </div>
+            <p class="small mb-0 mt-1" th:text="${r.comment}">Comment</p>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

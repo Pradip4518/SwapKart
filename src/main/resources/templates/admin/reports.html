@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Manage Reports')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container-fluid px-lg-4 py-4">
+    <div class="row g-4">
+        <div class="col-lg-2"><div th:replace="~{fragments/layout :: adminSidebar('reports')}"></div></div>
+        <div class="col-lg-10">
+            <h3 class="fw-bold mb-3">Manage Reports &amp; Complaints</h3>
+            <div class="sk-filter-pills mb-3">
+                <a th:href="@{/admin/reports}" class="btn btn-sm" th:classappend="${selectedStatus == null} ? 'btn-sk-primary' : 'btn-sk-outline'">All</a>
+                <a th:each="st : ${statuses}" th:href="@{/admin/reports(status=${st})}" class="btn btn-sm"
+                   th:classappend="${selectedStatus == st} ? 'btn-sk-primary' : 'btn-sk-outline'" th:text="${st.displayName}">Status</a>
+            </div>
+            <div class="sk-card p-3 sk-table-wrap">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead><tr><th>ID</th><th>Reporter</th><th>Target</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody>
+                    <tr th:each="r : ${reports.content}">
+                        <td th:text="${r.id}">1</td>
+                        <td th:text="${r.reporterName}">User</td>
+                        <td th:text="${r.targetType + ': ' + r.targetSummary}">Target</td>
+                        <td><div class="fw-semibold" th:text="${r.reason}">Reason</div><div class="text-muted" th:text="${r.description}">Desc</div></td>
+                        <td><span class="sk-status-badge" th:classappend="'status-' + ${r.status.name()}" th:text="${r.status}">OPEN</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-success resolve-btn" th:attr="data-id=${r.id},data-status='RESOLVED'">Resolve</button>
+                            <button class="btn btn-sm btn-outline-secondary resolve-btn" th:attr="data-id=${r.id},data-status='DISMISSED'">Dismiss</button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script>
+document.querySelectorAll('.resolve-btn').forEach(btn => {
+    btn.addEventListener('click', async function () {
+        try {
+            await SwapKart.api(`/api/admin/reports/${this.dataset.id}`, {
+                method: 'PUT',
+                body: { status: this.dataset.status, adminNotes: 'Reviewed via admin panel' }
+            });
+            location.reload();
+        } catch (e) { SwapKart.showToast(e.message, 'danger'); }
+    });
+});
+</script>
+</body>
+</html>

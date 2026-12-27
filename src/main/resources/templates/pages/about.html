@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('About Us')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="sk-card p-4 p-md-5">
+                <span class="badge rounded-pill mb-3 px-3 py-2" style="background:#CCFBF1;color:#0F766E;">About SwapKart</span>
+                <h1 class="fw-bold mb-3">Smart Product Exchange Marketplace</h1>
+                <p class="lead text-muted">Have Something. Need Something. Swap Something.</p>
+                <p>SwapKart reimagines local peer-to-peer commerce around <strong>value exchange</strong> rather than cash-only buying and selling. Every member can list unused items, discover compatible products nearby, and negotiate fair swaps directly—whether that's 1-for-1, multi-item bundles, or value balancing with an optional cash adjustment.</p>
+                <hr class="my-4">
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <h6 class="fw-bold"><i class="bi bi-arrow-left-right text-success me-2"></i>4 Exchange Modes</h6>
+                        <p class="small text-muted mb-0">Swap 1↔1, M↔1, 1↔M, or M↔M products with full counteroffer audit trails.</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6 class="fw-bold"><i class="bi bi-shield-check text-primary me-2"></i>Privacy &amp; Safety</h6>
+                        <p class="small text-muted mb-0">Exact home coordinates stay private. Dual-party confirmations ensure safe completion.</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6 class="fw-bold"><i class="bi bi-recycle text-warning me-2"></i>Sustainable Living</h6>
+                        <p class="small text-muted mb-0">Keep great electronics, bikes, furniture, and books in circulation within your city.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

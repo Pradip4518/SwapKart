@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<!-- Hero Section -->
+<section class="sk-hero py-4 py-lg-5">
+    <div class="container py-lg-3">
+        <div class="row align-items-center g-4 g-lg-5">
+            <div class="col-lg-7">
+                <span class="badge rounded-pill px-3 py-2 mb-3 fw-semibold d-inline-flex align-items-center" style="background:#CCFBF1;color:#0F766E;font-size:0.78rem;">
+                    <i class="bi bi-stars me-1"></i>Location-Based Product Exchange Marketplace
+                </span>
+                <h1 class="sk-hero-title mb-3">
+                    Have Something.<br>
+                    Need Something.<br>
+                    <span style="color:#0F766E;">Swap Something.</span>
+                </h1>
+                <p class="lead text-muted mb-4" style="max-width: 560px; font-size: clamp(0.98rem, 2.2vw, 1.15rem);">
+                    Trade electronics, bikes, furniture, books, and more directly with people nearby. Swap 1-for-1, bundle multiple items, and balance values with transparent cash negotiation.
+                </p>
+
+                <!-- Search Pill -->
+                <form th:action="@{/products}" method="get" class="sk-search-pill mb-4">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-12 col-md-5">
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent border-0 text-muted ps-2 ps-md-3"><i class="bi bi-search"></i></span>
+                                <input type="search" name="q" class="form-control" placeholder="Search laptop, bicycle, guitar..." aria-label="Search products">
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4 border-md-start">
+                            <select name="categoryId" class="form-select" aria-label="Filter by category">
+                                <option value="">All Categories</option>
+                                <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}">Category</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-3 d-grid">
+                            <button type="submit" class="btn btn-sk-primary rounded-pill py-2">Find Swaps</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="d-grid d-sm-flex flex-wrap gap-2">
+                    <a th:href="@{/products/new}" class="btn btn-sk-primary px-4 py-2"><i class="bi bi-plus-circle me-2"></i>List a Product</a>
+                    <a th:href="@{/nearby}" class="btn btn-sk-outline px-4 py-2"><i class="bi bi-geo-alt me-2"></i>Explore Nearby Map</a>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="sk-card p-3 p-sm-4 shadow-lg border-0 rounded-4 bg-white">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                        <span class="fw-bold small text-uppercase text-muted">Flexible Exchange Modes</span>
+                        <span class="sk-match-pill"><i class="bi bi-shield-check me-1"></i>Protected</span>
+                    </div>
+                    <div class="d-flex flex-column gap-2 gap-sm-3">
+                        <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background:#F8FAFC;">
+                            <span class="sk-stat-icon" style="background:#CCFBF1;color:#0F766E;"><i class="bi bi-arrow-left-right"></i></span>
+                            <div class="min-w-0">
+                                <div class="fw-bold small">1 ↔ 1 &amp; Multi-Item Swaps</div>
+                                <div class="text-muted small">Bundle multiple items for higher-value products.</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background:#F8FAFC;">
+                            <span class="sk-stat-icon" style="background:#FEF3C7;color:#B45309;"><i class="bi bi-cash-coin"></i></span>
+                            <div class="min-w-0">
+                                <div class="fw-bold small">Transparent Cash Adjustment</div>
+                                <div class="text-muted small">Pay or receive the difference with full counteroffer history.</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background:#F8FAFC;">
+                            <span class="sk-stat-icon" style="background:#DBEAFE;color:#1D4ED8;"><i class="bi bi-cpu"></i></span>
+                            <div class="min-w-0">
+                                <div class="fw-bold small">Smart Swap Matching</div>
+                                <div class="text-muted small">Automatically discovers reciprocal matches nearby.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Smart Matches Section (Signed-in Users) -->
+<section class="container py-4 py-lg-5" th:if="${smartMatches != null and !smartMatches.isEmpty()}">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 mb-lg-4">
+        <div>
+            <span class="sk-match-pill mb-2 d-inline-block"><i class="bi bi-stars me-1"></i>Personalized For You</span>
+            <h2 class="sk-section-title mb-0">Products That Match Your Needs</h2>
+        </div>
+        <a th:href="@{/dashboard}" class="btn btn-sk-outline btn-sm">See All Matches</a>
+    </div>
+    <div class="sk-product-grid">
+        <div class="d-flex flex-column h-100" th:each="m : ${smartMatches}">
+            <div th:replace="~{fragments/layout :: productCard(${m.product})}"></div>
+            <div class="mt-2 small text-success fw-medium px-1" th:if="${!m.reasons.isEmpty()}">
+                <i class="bi bi-check-circle-fill me-1"></i><span th:text="${m.reasons[0]}">Matches your desired product</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Browse Categories -->
+<section class="container py-4 py-lg-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 mb-lg-4">
+        <div>
+            <h2 class="sk-section-title mb-1">Browse Categories</h2>
+            <p class="text-muted small mb-0">Discover items ready to exchange across 12 popular categories.</p>
+        </div>
+        <a th:href="@{/products}" class="btn btn-sk-outline btn-sm">View All</a>
+    </div>
+    <div class="sk-category-grid">
+        <a th:each="cat : ${categories}" th:href="@{/products(categoryId=${cat.id})}" class="sk-category-tile">
+            <span class="sk-category-icon"><i class="bi" th:classappend="${cat.iconClass != null ? cat.iconClass : 'bi-tag'}"></i></span>
+            <span class="fw-semibold small" th:text="${cat.name}">Category</span>
+            <span class="text-muted" style="font-size:0.72rem;" th:text="${cat.productCount} + ' items'">0 items</span>
+        </a>
+    </div>
+</section>
+
+<!-- Featured Products -->
+<section class="container py-3 py-lg-4" th:if="${featuredProducts != null and !featuredProducts.isEmpty()}">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 mb-lg-4">
+        <div>
+            <h2 class="sk-section-title mb-1">Featured Swaps</h2>
+            <p class="text-muted small mb-0">High-demand items curated from active members.</p>
+        </div>
+        <a th:href="@{/products}" class="btn btn-sk-outline btn-sm">Browse Marketplace</a>
+    </div>
+    <div class="sk-product-grid">
+        <div th:each="p : ${featuredProducts}">
+            <div th:replace="~{fragments/layout :: productCard(${p})}"></div>
+        </div>
+    </div>
+</section>
+
+<!-- Recently Uploaded Products -->
+<section class="container py-4 py-lg-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 mb-lg-4">
+        <div>
+            <h2 class="sk-section-title mb-1">Recently Uploaded Products</h2>
+            <p class="text-muted small mb-0">Fresh listings waiting for the right exchange offer.</p>
+        </div>
+        <a th:href="@{/products(sort='newest')}" class="btn btn-sk-outline btn-sm">See Latest</a>
+    </div>
+    <div class="sk-product-grid" th:if="${recentProducts != null and !recentProducts.isEmpty()}">
+        <div th:each="p : ${recentProducts}">
+            <div th:replace="~{fragments/layout :: productCard(${p})}"></div>
+        </div>
+    </div>
+    <div class="sk-card sk-empty-state" th:if="${recentProducts == null or recentProducts.isEmpty()}">
+        <i class="bi bi-box-seam"></i>
+        <h5 class="fw-bold text-dark">No products listed yet</h5>
+        <p>Be the first to list an item and kick off the exchange marketplace!</p>
+        <a th:href="@{/products/new}" class="btn btn-sk-primary">List Your First Product</a>
+    </div>
+</section>
+
+<!-- How SwapKart Works -->
+<section class="py-4 py-lg-5 bg-white border-top border-bottom">
+    <div class="container py-2 py-lg-3">
+        <div class="text-center mb-4 mb-lg-5">
+            <h2 class="sk-section-title mb-2">How SwapKart Works</h2>
+            <p class="text-muted mx-auto small" style="max-width:560px;">From listing your unused item to confirming a safe handoff in four simple steps.</p>
+        </div>
+        <div class="row g-3 g-lg-4">
+            <div class="col-6 col-lg-3">
+                <div class="sk-card p-3 p-md-4 h-100 text-center">
+                    <div class="sk-stat-icon mx-auto mb-2 mb-md-3" style="background:#CCFBF1;color:#0F766E;"><i class="bi bi-camera"></i></div>
+                    <h6 class="fw-bold small">1. List What You Have</h6>
+                    <p class="small text-muted mb-0">Upload photos, add an estimated value, and note what you want.</p>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="sk-card p-3 p-md-4 h-100 text-center">
+                    <div class="sk-stat-icon mx-auto mb-2 mb-md-3" style="background:#DBEAFE;color:#1D4ED8;"><i class="bi bi-geo-alt"></i></div>
+                    <h6 class="fw-bold small">2. Discover Matches</h6>
+                    <p class="small text-muted mb-0">Browse nearby listings or pair automatically via smart matches.</p>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="sk-card p-3 p-md-4 h-100 text-center">
+                    <div class="sk-stat-icon mx-auto mb-2 mb-md-3" style="background:#FEF3C7;color:#B45309;"><i class="bi bi-arrow-left-right"></i></div>
+                    <h6 class="fw-bold small">3. Propose &amp; Negotiate</h6>
+                    <p class="small text-muted mb-0">Swap 1-for-1, bundle items, and counteroffer with cash.</p>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="sk-card p-3 p-md-4 h-100 text-center">
+                    <div class="sk-stat-icon mx-auto mb-2 mb-md-3" style="background:#DCFCE7;color:#15803D;"><i class="bi bi-check2-circle"></i></div>
+                    <h6 class="fw-bold small">4. Meet, Swap &amp; Review</h6>
+                    <p class="small text-muted mb-0">Meet safely, both confirm completion, and leave a review.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Nearby Products Section -->
+<section class="container py-4 py-lg-5" th:if="${nearbyProducts != null and !nearbyProducts.isEmpty()}">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 mb-lg-4">
+        <div>
+            <h2 class="sk-section-title mb-1">Nearby Exchange Picks</h2>
+            <p class="text-muted small mb-0">Save shipping costs by trading face-to-face in your neighborhood.</p>
+        </div>
+        <a th:href="@{/nearby}" class="btn btn-sk-outline btn-sm"><i class="bi bi-map me-1"></i>Open Map</a>
+    </div>
+    <div class="sk-product-grid">
+        <div th:each="p : ${nearbyProducts}">
+            <div th:replace="~{fragments/layout :: productCard(${p})}"></div>
+        </div>
+    </div>
+</section>
+
+<!-- Benefits + CTA -->
+<section class="container pb-4 pb-lg-5">
+    <div class="rounded-4 p-4 p-lg-5 text-white shadow-lg sk-cta-banner">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <h2 class="sk-section-title mb-3">Why Swap Instead of Buying New?</h2>
+                <div class="row g-3 small opacity-90">
+                    <div class="col-12 col-sm-4"><i class="bi bi-piggy-bank me-2 text-warning"></i>Save money by unlocking value from unused gear.</div>
+                    <div class="col-12 col-sm-4"><i class="bi bi-globe-americas me-2 text-info"></i>Reduce e-waste and extend product lifecycles.</div>
+                    <div class="col-12 col-sm-4"><i class="bi bi-people me-2 text-success"></i>Trade safely with verified ratings and dual confirmations.</div>
+                </div>
+            </div>
+            <div class="col-lg-4 text-lg-end d-grid d-sm-flex justify-content-lg-end">
+                <a th:href="@{/register}" class="btn btn-light fw-bold px-4 py-2 rounded-3" th:unless="${isAuthenticated}">Create Free Account</a>
+                <a th:href="@{/products/new}" class="btn btn-warning fw-bold px-4 py-2 rounded-3" th:if="${isAuthenticated}">List an Item Now</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

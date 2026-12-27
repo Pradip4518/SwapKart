@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Manage Users')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+<div class="container-fluid px-lg-4 py-4">
+    <div class="row g-4">
+        <div class="col-lg-2"><div th:replace="~{fragments/layout :: adminSidebar('users')}"></div></div>
+        <div class="col-lg-10">
+            <h3 class="fw-bold mb-3">Manage Users</h3>
+            <form th:action="@{/admin/users}" method="get" class="sk-card p-3 mb-3">
+                <div class="row g-2 align-items-center">
+                    <div class="col-12 col-sm-5 col-md-4"><input type="search" name="q" th:value="${q}" class="form-control form-control-sm" placeholder="Search name, email, city"></div>
+                    <div class="col-7 col-sm-4 col-md-3"><select name="status" class="form-select form-select-sm">
+                        <option value="">All Statuses</option>
+                        <option th:each="st : ${statuses}" th:value="${st}" th:text="${st}" th:selected="${status == st}"></option>
+                    </select></div>
+                    <div class="col-5 col-sm-3 col-md-2 d-grid"><button class="btn btn-sk-primary btn-sm">Filter</button></div>
+                </div>
+            </form>
+            <div class="sk-card p-3 sk-table-wrap">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>City</th><th>Swaps</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody>
+                    <tr th:each="u : ${users.content}">
+                        <td th:text="${u.id}">1</td>
+                        <td class="fw-semibold" th:text="${u.fullName}">Name</td>
+                        <td th:text="${u.email}">email</td>
+                        <td><span class="badge bg-light text-dark border" th:text="${u.role}">USER</span></td>
+                        <td th:text="${u.city ?: '-'}">-</td>
+                        <td th:text="${u.completedExchangesCount}">0</td>
+                        <td><span class="sk-status-badge" th:classappend="'status-' + ${u.accountStatus.name()}" th:text="${u.accountStatus}">ACTIVE</span></td>
+                        <td>
+                            <form th:if="${u.role.name() != 'ADMIN'}" th:action="@{/admin/users/{id}/status(id=${u.id})}" method="post" class="d-inline">
+                                <input type="hidden" name="status" th:value="${u.accountStatus.name() == 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'}">
+                                <button type="submit" class="btn btn-sm" th:classappend="${u.accountStatus.name() == 'ACTIVE'} ? 'btn-outline-danger' : 'btn-outline-success'"
+                                        th:text="${u.accountStatus.name() == 'ACTIVE' ? 'Suspend' : 'Reactivate'}">Toggle</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Messages')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-3"><div th:replace="~{fragments/layout :: userSidebar('messages')}"></div></div>
+        <div class="col-lg-9">
+            <h3 class="fw-bold mb-3">Messages</h3>
+            <div class="sk-card overflow-hidden">
+                <div class="row g-0">
+                    <!-- Conversation List -->
+                    <div class="col-md-4 border-bottom border-md-bottom-0 border-md-end sk-conversations-pane">
+                        <div class="p-3 border-bottom fw-bold small text-uppercase text-muted">Conversations</div>
+                        <div class="p-4 text-center small text-muted" th:if="${conversations.isEmpty()}">No conversations yet.</div>
+                        <a th:each="c : ${conversations}" th:href="@{/messages(conversation=${c.conversationKey})}"
+                           class="d-block p-3 border-bottom text-dark"
+                           th:classappend="${c.conversationKey == activeConversationKey} ? 'bg-light border-start border-4 border-success'">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-bold small text-truncate" th:text="${c.otherUserName}">Partner</span>
+                                <span th:if="${c.unreadCount > 0}" class="badge bg-danger rounded-pill" th:text="${c.unreadCount}">1</span>
+                            </div>
+                            <div th:if="${c.exchangeReferenceCode != null}" class="badge bg-light text-dark border mt-1" style="font-size:0.65rem;" th:text="${c.exchangeReferenceCode}">SWK</div>
+                            <div class="small text-muted text-truncate mt-1" th:text="${c.lastMessage}">Last message</div>
+                        </a>
+                    </div>
+                    <!-- Active Chat Pane -->
+                    <div class="col-md-8 d-flex flex-column p-3">
+                        <div th:if="${activeSummary == null}" class="sk-empty-state my-auto">
+                            <i class="bi bi-chat-dots"></i>
+                            <p class="mb-0">Select a conversation or message a product owner to start chatting.</p>
+                        </div>
+                        <th:block th:if="${activeSummary != null}">
+                            <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
+                                <div>
+                                    <div class="fw-bold" th:text="${activeSummary.otherUserName}">Partner</div>
+                                    <div class="small text-muted" th:if="${activeSummary.exchangeId != null}">
+                                        Exchange: <a th:href="@{/exchanges/{id}(id=${activeSummary.exchangeId})}" th:text="${activeSummary.exchangeReferenceCode}">SWK</a>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="sk-chat-window mb-3" id="inboxChatWindow">
+                                <div th:each="m : ${activeMessages}" class="sk-bubble"
+                                     th:classappend="${m.senderId == currentUser.id} ? 'sk-bubble-mine' : 'sk-bubble-other'">
+                                    <div th:text="${m.content}">Msg</div>
+                                    <div class="mt-1 opacity-75" style="font-size:0.68rem;" th:text="${#temporals.format(m.createdAt, 'dd MMM, HH:mm')}">time</div>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <input type="text" id="inboxInput" class="form-control rounded-start-3" placeholder="Type your message..." aria-label="Message text">
+                                <button type="button" id="inboxSendBtn" class="btn btn-sk-primary rounded-end-3 px-3" aria-label="Send message"><i class="bi bi-send"></i></button>
+                            </div>
+                        </th:block>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+<script th:if="${activeSummary != null}" th:inline="javascript">
+const convKey = /*[[${activeConversationKey}]]*/ '';
+const recipientId = /*[[${activeSummary.otherUserId}]]*/ 0;
+const exchangeId = /*[[${activeSummary.exchangeId}]]*/ null;
+const myId = /*[[${currentUser.id}]]*/ 0;
+const win = document.getElementById('inboxChatWindow');
+if (win) win.scrollTop = win.scrollHeight;
+
+function addBubble(m) {
+    const div = document.createElement('div');
+    div.className = 'sk-bubble ' + (m.senderId === myId ? 'sk-bubble-mine' : 'sk-bubble-other');
+    div.innerHTML = `<div>${SwapKart.escapeHtml(m.content)}</div><div class="mt-1 opacity-75" style="font-size:0.68rem;">just now</div>`;
+    win.appendChild(div);
+    win.scrollTop = win.scrollHeight;
+}
+let stomp = null;
+try {
+    stomp = Stomp.over(new SockJS('/ws'));
+    stomp.debug = null;
+    stomp.connect({}, () => stomp.subscribe('/topic/chat/' + convKey, (f) => addBubble(JSON.parse(f.body))));
+} catch (_) {}
+
+async function sendInboxMsg() {
+    const inp = document.getElementById('inboxInput');
+    const content = inp.value.trim();
+    if (!content) return;
+    inp.value = '';
+    try {
+        const res = await SwapKart.api('/api/messages', { method: 'POST', body: { recipientId, exchangeId, content } });
+        if (!stomp || !stomp.connected) addBubble(res.data);
+    } catch (e) { SwapKart.showToast(e.message, 'danger'); }
+}
+document.getElementById('inboxSendBtn')?.addEventListener('click', sendInboxMsg);
+document.getElementById('inboxInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendInboxMsg(); });
+</script>
+</body>
+</html>

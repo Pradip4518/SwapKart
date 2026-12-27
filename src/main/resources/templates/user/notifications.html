@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Notifications')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-3"><div th:replace="~{fragments/layout :: userSidebar('notifications')}"></div></div>
+        <div class="col-lg-9">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="fw-bold mb-0">Notifications</h3>
+                <button type="button" id="markAllBtn" class="btn btn-sk-outline btn-sm">Mark All Read</button>
+            </div>
+            <div class="sk-card sk-empty-state" th:if="${notifications.content.isEmpty()}">
+                <i class="bi bi-bell-slash"></i><p class="mb-0">No notifications yet.</p>
+            </div>
+            <div class="d-flex flex-column gap-2">
+                <div th:each="n : ${notifications.content}" class="sk-card p-3 d-flex flex-column flex-sm-row justify-content-between align-items-start gap-2 gap-sm-3"
+                     th:classappend="${!n.read} ? 'border-success bg-light'">
+                    <div class="min-w-0">
+                        <div class="fw-bold small" th:text="${n.title}">Title</div>
+                        <div class="small text-muted" th:text="${n.message}">Message</div>
+                        <div class="text-muted mt-1" style="font-size:0.72rem;" th:text="${#temporals.format(n.createdAt, 'dd MMM yyyy, HH:mm')}">time</div>
+                    </div>
+                    <div class="d-flex gap-2 flex-shrink-0">
+                        <a th:if="${n.referenceUrl != null}" th:href="${n.referenceUrl}" class="btn btn-sk-outline btn-sm">Open</a>
+                        <button th:if="${!n.read}" type="button" class="btn btn-sm btn-success mark-read-btn" th:attr="data-id=${n.id}">Read</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script>
+document.getElementById('markAllBtn')?.addEventListener('click', async () => {
+    await SwapKart.api('/api/notifications/read-all', { method: 'PUT' });
+    location.reload();
+});
+document.querySelectorAll('.mark-read-btn').forEach(btn => {
+    btn.addEventListener('click', async function () {
+        await SwapKart.api(`/api/notifications/${this.dataset.id}/read`, { method: 'PUT' });
+        location.reload();
+    });
+});
+</script>
+</body>
+</html>

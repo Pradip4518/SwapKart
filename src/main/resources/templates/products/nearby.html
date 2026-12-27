@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Nearby Products Map')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container py-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Nearby Products &amp; Exchange Map</h2>
+            <p class="text-muted mb-0">Discover approximate locations of available items within your preferred radius using Google Maps.</p>
+        </div>
+        <button type="button" id="useMyLocationBtn" class="btn btn-sk-primary">
+            <i class="bi bi-crosshair me-2"></i>Use My Current Location
+        </button>
+    </div>
+
+    <!-- Controls -->
+    <form th:action="@{/nearby}" method="get" id="nearbyForm" class="sk-card p-3 mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Category</label>
+                <select name="categoryId" class="form-select form-select-sm rounded-3">
+                    <option value="">All Categories</option>
+                    <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}" th:selected="${categoryId != null and categoryId == cat.id}"></option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Search Radius: <span id="radiusLabel" th:text="${#numbers.formatDecimal(radiusKm, 1, 0)} + ' km'">25 km</span></label>
+                <input type="range" name="radiusKm" id="radiusRange" class="form-range" min="1" max="150" step="1" th:value="${radiusKm}">
+                <div class="d-flex flex-wrap gap-1 mt-1">
+                    <button type="button" class="btn btn-sm py-0 px-2 rounded-pill radius-preset-btn"
+                            th:each="preset : ${new int[]{1, 5, 10, 25, 50}}"
+                            th:classappend="${#numbers.formatDecimal(radiusKm, 1, 0) == #strings.toString(preset)} ? 'btn-sk-primary' : 'btn-sk-outline'"
+                            th:attr="data-radius=${preset}"
+                            th:text="${preset} + ' km'">25 km</button>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Latitude</label>
+                <input type="number" step="0.0001" name="lat" id="mapLat" th:value="${centerLat}" class="form-control form-control-sm rounded-3">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Longitude</label>
+                <input type="number" step="0.0001" name="lon" id="mapLon" th:value="${centerLon}" class="form-control form-control-sm rounded-3">
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-sk-primary btn-sm">Update Area</button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Missing API Key Banner -->
+    <div th:unless="${googleMapsConfigured}" class="alert alert-warning border-0 rounded-4 shadow-sm mb-4">
+        <div class="d-flex align-items-start gap-3">
+            <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+            <div>
+                <h6 class="fw-bold mb-1">Google Maps API Key Not Configured</h6>
+                <p class="small mb-0">
+                    Set the <code>GOOGLE_MAPS_API_KEY</code> environment variable (and optionally <code>GOOGLE_ROUTES_API_KEY</code> for server-side road routing) to enable the interactive Google Map and Google Routes API distances.
+                    All nearby discovery, radius filtering, and Haversine straight-line distance calculations remain fully operational below.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invalid / Restricted API Key Error Banner (shown dynamically by gm_authFailure / script error) -->
+    <div id="mapErrorBanner" class="alert alert-danger border-0 rounded-4 shadow-sm mb-4 d-none">
+        <div class="d-flex align-items-start gap-3">
+            <i class="bi bi-shield-exclamation fs-4"></i>
+            <div>
+                <h6 class="fw-bold mb-1">Google Maps Could Not Load</h6>
+                <p class="small mb-0" id="mapErrorMessage">
+                    Please verify that <code>GOOGLE_MAPS_API_KEY</code> is valid, billing is enabled on your Google Cloud project, and the Maps JavaScript API is enabled with allowed HTTP referrers. Nearby product listings below remain fully available.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div th:if="${googleMapsConfigured}" id="googleMap" class="sk-map-container shadow-sm"></div>
+            <div th:unless="${googleMapsConfigured}" class="sk-map-container d-flex flex-column align-items-center justify-content-center p-4 text-center shadow-sm">
+                <i class="bi bi-geo-alt-fill display-3 mb-3" style="color:#0F766E;"></i>
+                <h5 class="fw-bold">Google Maps Ready</h5>
+                <p class="text-muted small mb-3" style="max-width:440px;">
+                    Centered at (<strong th:text="${centerLat}">12.9716</strong>, <strong th:text="${centerLon}">77.5946</strong>) searching within
+                    <strong th:text="${#numbers.formatDecimal(radiusKm, 1, 0)}">25</strong> km. Showing <strong th:text="${nearbyProducts.size()}">0</strong> approximate listings.
+                </p>
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <a th:each="p : ${nearbyProducts}" th:href="@{/products/{id}(id=${p.id})}"
+                       class="badge bg-white text-dark border rounded-pill px-3 py-2 text-decoration-none">
+                        <i class="bi bi-pin-map-fill text-danger me-1"></i>
+                        <span th:text="${p.name}">Item</span> —
+                        <strong th:text="${#numbers.formatDecimal(p.distanceKm, 1, 1)} + ' km'">2 km</strong>
+                    </a>
+                </div>
+            </div>
+            <div class="small text-muted mt-2">
+                <i class="bi bi-shield-check text-success me-1"></i>
+                Product markers show approximate locations (~1 km) to protect seller privacy. Road distances use Google Routes API with Haversine fallback.
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="sk-card p-3 sk-nearby-list">
+                <h6 class="fw-bold mb-3">Listings Within <span th:text="${#numbers.formatDecimal(radiusKm, 1, 0)}">25</span> km (<span th:text="${nearbyProducts.size()}">0</span>)</h6>
+                <div class="sk-empty-state py-4" th:if="${nearbyProducts.isEmpty()}">
+                    <i class="bi bi-compass"></i>
+                    <p class="small mb-0">No items found in this radius. Try expanding the slider or choosing a larger radius preset.</p>
+                </div>
+                <div class="d-flex flex-column gap-3">
+                    <div th:each="p : ${nearbyProducts}" class="border rounded-3 p-2 bg-white">
+                        <div class="d-flex gap-2">
+                            <img th:if="${p.primaryImageUrl != null}" th:src="${p.primaryImageUrl}" class="rounded-2 flex-shrink-0" style="width:68px;height:68px;object-fit:cover;">
+                            <div th:if="${p.primaryImageUrl == null}" class="rounded-2 bg-light d-flex align-items-center justify-content-center flex-shrink-0" style="width:68px;height:68px;"><i class="bi bi-box-seam text-muted"></i></div>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="fw-bold small text-truncate"><a th:href="@{/products/{id}(id=${p.id})}" class="text-dark" th:text="${p.name}">Item</a></div>
+                                <div class="small fw-bold" style="color:#0F766E;">₹<span th:text="${#numbers.formatDecimal(p.estimatedValue,1,'COMMA',0,'POINT')}">0</span></div>
+                                <div class="text-muted" style="font-size:0.75rem;">
+                                    <i class="bi bi-geo-alt me-1"></i><span th:text="${#numbers.formatDecimal(p.distanceKm,1,1)} + ' km'">0 km</span>
+                                    <span th:if="${p.city != null}"> • <span th:text="${p.city}"></span></span>
+                                </div>
+                                <div class="d-flex gap-3 mt-1">
+                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none focus-marker-btn"
+                                            style="font-size:0.74rem;color:#0F766E;"
+                                            th:if="${googleMapsConfigured and p.approximateLatitude != null}"
+                                            th:attr="data-product-id=${p.id}">
+                                        <i class="bi bi-pin-map me-1"></i>Show on map
+                                    </button>
+                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none route-btn"
+                                            style="font-size:0.74rem;color:#475569;"
+                                            th:if="${p.approximateLatitude != null}"
+                                            th:attr="data-dest-lat=${p.approximateLatitude},data-dest-lon=${p.approximateLongitude},data-name=${p.name}">
+                                        <i class="bi bi-sign-turn-right me-1"></i>Check distance
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script th:inline="javascript">
+const nearbyData = /*[[${nearbyProducts}]]*/ [];
+const centerLat = Number(/*[[${centerLat}]]*/ 12.9716);
+const centerLon = Number(/*[[${centerLon}]]*/ 77.5946);
+const radiusKm = Number(/*[[${radiusKm}]]*/ 25);
+const googleMapsConfigured = /*[[${googleMapsConfigured}]]*/ false;
+
+const markersById = {};
+let activeMap = null;
+let activeInfoWindow = null;
+
+function showMapError(message) {
+    const banner = document.getElementById('mapErrorBanner');
+    const msgEl = document.getElementById('mapErrorMessage');
+    if (msgEl && message) msgEl.textContent = message;
+    if (banner) banner.classList.remove('d-none');
+}
+
+// Called automatically by Google Maps JS API if key is invalid, restricted, or billing fails
+window.gm_authFailure = function () {
+    showMapError('Google Maps authentication failed. Please verify your GOOGLE_MAPS_API_KEY, enabled APIs (Maps JavaScript API), billing status, and HTTP referrer restrictions. Nearby product listings remain available.');
+};
+
+document.getElementById('radiusRange')?.addEventListener('input', (e) => {
+    document.getElementById('radiusLabel').textContent = e.target.value + ' km';
+});
+
+document.querySelectorAll('.radius-preset-btn').forEach(btn => {
+    btn.addEventListener('click', function () {
+        const val = this.dataset.radius;
+        document.getElementById('radiusRange').value = val;
+        document.getElementById('radiusLabel').textContent = val + ' km';
+        document.getElementById('nearbyForm').submit();
+    });
+});
+
+document.getElementById('useMyLocationBtn')?.addEventListener('click', () => {
+    SwapKart.useCurrentLocation((lat, lon) => {
+        document.getElementById('mapLat').value = lat.toFixed(6);
+        document.getElementById('mapLon').value = lon.toFixed(6);
+        document.getElementById('nearbyForm').submit();
+    });
+});
+
+document.querySelectorAll('.route-btn').forEach(btn => {
+    btn.addEventListener('click', async function () {
+        try {
+            const url = `/api/maps/route?originLat=${encodeURIComponent(centerLat)}&originLon=${encodeURIComponent(centerLon)}&destLat=${encodeURIComponent(this.dataset.destLat)}&destLon=${encodeURIComponent(this.dataset.destLon)}`;
+            const res = await SwapKart.api(url);
+            const d = res.data;
+            let msg = `${this.dataset.name}: ${d.straightLineKm} km straight-line`;
+            if (d.roadDistanceKm != null) {
+                msg += ` | ${d.roadDistanceKm} km by road` + (d.estimatedMinutes != null ? ` (~${d.estimatedMinutes} min)` : '');
+            }
+            SwapKart.showToast(msg, 'info');
+        } catch (e) {
+            if (e.status === 401) {
+                SwapKart.showToast('Sign in to calculate road route distances via Google Routes API.', 'warning');
+            } else {
+                SwapKart.showToast(e.message, 'danger');
+            }
+        }
+    });
+});
+
+document.querySelectorAll('.focus-marker-btn').forEach(btn => {
+    btn.addEventListener('click', function () {
+        const entry = markersById[this.dataset.productId];
+        if (entry && activeMap && activeInfoWindow) {
+            activeMap.panTo(entry.marker.getPosition());
+            activeMap.setZoom(Math.max(activeMap.getZoom(), 13));
+            activeInfoWindow.setContent(entry.popupHtml);
+            activeInfoWindow.open(activeMap, entry.marker);
+        }
+    });
+});
+
+window.initSwapKartMap = function () {
+    const mapEl = document.getElementById('googleMap');
+    if (!googleMapsConfigured || !mapEl || typeof google === 'undefined' || !google.maps) return;
+
+    const center = { lat: centerLat, lng: centerLon };
+    activeMap = new google.maps.Map(mapEl, {
+        center,
+        zoom: 12,
+        mapTypeControl: false,
+        streetViewControl: false
+    });
+
+    const radiusCircle = new google.maps.Circle({
+        strokeColor: '#0F766E',
+        strokeOpacity: 0.7,
+        strokeWeight: 2,
+        fillColor: '#14B8A6',
+        fillOpacity: 0.08,
+        map: activeMap,
+        center,
+        radius: radiusKm * 1000
+    });
+
+    // User / search center marker
+    new google.maps.Marker({
+        position: center,
+        map: activeMap,
+        title: 'Your Search Location',
+        icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            scale: 8,
+            fillColor: '#0F766E',
+            fillOpacity: 1,
+            strokeColor: '#FFFFFF',
+            strokeWeight: 2.5
+        }
+    });
+
+    activeInfoWindow = new google.maps.InfoWindow();
+
+    nearbyData.forEach(p => {
+        if (p.approximateLatitude == null || p.approximateLongitude == null) return;
+        const marker = new google.maps.Marker({
+            position: { lat: Number(p.approximateLatitude), lng: Number(p.approximateLongitude) },
+            map: activeMap,
+            title: p.name
+        });
+        const distLabel = p.distanceKm != null ? `${Number(p.distanceKm).toFixed(1)} km away` : '';
+        const popupHtml = `
+            <div style="min-width:170px;max-width:min(240px,70vw);font-family:Inter,sans-serif;">
+                <div style="font-weight:700;font-size:0.95rem;color:#0F172A;margin-bottom:2px;">${SwapKart.escapeHtml(p.name)}</div>
+                <div style="color:#0F766E;font-weight:800;font-size:1rem;margin-bottom:4px;">${SwapKart.formatINR(p.estimatedValue)}</div>
+                <div style="font-size:0.78rem;color:#64748B;margin-bottom:6px;">
+                    ${SwapKart.escapeHtml(p.conditionDisplay || '')}${distLabel ? ' • ' + distLabel : ''}
+                </div>
+                <a href="/products/${encodeURIComponent(p.id)}" style="font-weight:600;font-size:0.84rem;color:#0F766E;text-decoration:none;">View Product Details →</a>
+            </div>`;
+        marker.addListener('click', () => {
+            activeInfoWindow.setContent(popupHtml);
+            activeInfoWindow.open(activeMap, marker);
+        });
+        markersById[p.id] = { marker, popupHtml };
+    });
+
+    const bounds = radiusCircle.getBounds();
+    if (bounds) {
+        activeMap.fitBounds(bounds);
+    }
+};
+</script>
+<script th:if="${googleMapsConfigured}" async defer
+        onerror="showMapError('Failed to load Google Maps JavaScript API script. Check network access and GOOGLE_MAPS_API_KEY configuration.')"
+        th:src="'https://maps.googleapis.com/maps/api/js?key=' + ${googleMapsApiKey} + '&callback=initSwapKartMap'"></script>
+</body>
+</html>

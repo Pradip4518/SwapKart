@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Profile')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-3"><div th:replace="~{fragments/layout :: userSidebar('profile')}"></div></div>
+        <div class="col-lg-9">
+            <div class="sk-card p-4 p-md-5 mb-4">
+                <div class="d-flex flex-wrap align-items-center gap-4 mb-4 pb-4 border-bottom">
+                    <img th:if="${profile.profileImageUrl != null}" th:src="${profile.profileImageUrl}" class="sk-avatar sk-avatar-lg">
+                    <span th:if="${profile.profileImageUrl == null}" class="sk-avatar sk-avatar-lg" th:text="${#strings.substring(profile.fullName,0,1).toUpperCase()}">U</span>
+                    <div>
+                        <h4 class="fw-bold mb-0" th:text="${profile.fullName}">User</h4>
+                        <div class="text-muted small" th:text="${profile.email}">email</div>
+                        <span class="sk-status-badge mt-2" th:classappend="'status-' + ${profile.accountStatus.name()}" th:text="${profile.accountStatus}">ACTIVE</span>
+                    </div>
+                    <form th:action="@{/profile/image}" method="post" enctype="multipart/form-data" class="ms-md-auto d-flex flex-column flex-sm-row gap-2 align-items-stretch align-items-sm-center w-100 w-md-auto">
+                        <input type="file" name="file" accept="image/*" class="form-control form-control-sm" aria-label="Upload profile photo" required>
+                        <button type="submit" class="btn btn-sk-outline btn-sm flex-shrink-0">Upload Photo</button>
+                    </form>
+                </div>
+
+                <form th:action="@{/profile}" th:object="${updateRequest}" method="post">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Full Name *</label>
+                            <input type="text" th:field="*{fullName}" class="form-control rounded-3" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Phone Number</label>
+                            <input type="tel" th:field="*{phoneNumber}" inputmode="tel" autocomplete="tel" class="form-control rounded-3">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small">Bio</label>
+                            <textarea th:field="*{bio}" rows="3" class="form-control rounded-3" placeholder="Tell others what you love to swap..."></textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">City</label>
+                            <input type="text" th:field="*{city}" class="form-control rounded-3">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">State</label>
+                            <input type="text" th:field="*{state}" class="form-control rounded-3">
+                        </div>
+                        <div class="col-md-4">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label fw-semibold small mb-0">Area / Locality</label>
+                                <button type="button" id="profGeoBtn" class="btn btn-link btn-sm p-0 text-decoration-none" style="color:#0F766E;">Detect</button>
+                            </div>
+                            <input type="text" th:field="*{locationName}" class="form-control rounded-3">
+                            <input type="hidden" th:field="*{latitude}" id="profLat">
+                            <input type="hidden" th:field="*{longitude}" id="profLon">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-sk-primary px-4 mt-4 w-100 w-sm-auto">Save Profile</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script>
+document.getElementById('profGeoBtn')?.addEventListener('click', () => {
+    SwapKart.useCurrentLocation((lat, lon) => {
+        document.getElementById('profLat').value = lat.toFixed(6);
+        document.getElementById('profLon').value = lon.toFixed(6);
+        SwapKart.showToast('Location updated! Save profile to persist.', 'info');
+    });
+});
+</script>
+</body>
+</html>

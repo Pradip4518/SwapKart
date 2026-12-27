@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Products')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-3"><div th:replace="~{fragments/layout :: userSidebar('my-products')}"></div></div>
+        <div class="col-lg-9">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h3 class="fw-bold mb-0">My Products</h3>
+                <a th:href="@{/products/new}" class="btn btn-sk-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Product</a>
+            </div>
+            <div class="sk-filter-pills mb-3">
+                <a th:href="@{/my-products}" class="btn btn-sm" th:classappend="${selectedStatus == null} ? 'btn-sk-primary' : 'btn-sk-outline'">All</a>
+                <a th:each="st : ${statuses}" th:href="@{/my-products(status=${st})}" class="btn btn-sm"
+                   th:classappend="${selectedStatus == st} ? 'btn-sk-primary' : 'btn-sk-outline'" th:text="${st.displayName}">Status</a>
+            </div>
+            <div class="sk-card sk-empty-state" th:if="${products.isEmpty()}">
+                <i class="bi bi-box-seam"></i>
+                <h5 class="fw-bold text-dark">No products found</h5>
+                <a th:href="@{/products/new}" class="btn btn-sk-primary mt-2">Upload a Product</a>
+            </div>
+            <div class="sk-product-grid-3" th:unless="${products.isEmpty()}">
+                <div th:each="p : ${products}">
+                    <div class="sk-card sk-product-card">
+                        <a th:href="@{/products/{id}(id=${p.id})}" class="sk-product-img-wrap">
+                            <img th:if="${p.primaryImageUrl != null}" th:src="${p.primaryImageUrl}" th:alt="${p.name}">
+                            <div th:if="${p.primaryImageUrl == null}" class="sk-img-placeholder"><i class="bi bi-box-seam"></i></div>
+                            <span class="sk-status-badge position-absolute top-0 start-0 m-2" th:classappend="'status-' + ${p.status.name()}" th:text="${p.statusDisplay}">AVAILABLE</span>
+                        </a>
+                        <div class="p-3 d-flex flex-column flex-grow-1">
+                            <h6 class="fw-bold text-truncate mb-1" th:text="${p.name}">Product</h6>
+                            <div class="sk-value-text mb-2">₹<span th:text="${#numbers.formatDecimal(p.estimatedValue,1,'COMMA',0,'POINT')}">0</span></div>
+                            <div class="small text-muted mb-3" th:text="${p.categoryName} + ' • ' + ${p.conditionDisplay}">Cat</div>
+                            <div class="mt-auto d-flex gap-2">
+                                <a th:href="@{/products/{id}/edit(id=${p.id})}" class="btn btn-sk-outline btn-sm flex-grow-1">Edit</a>
+                                <form th:action="@{/products/{id}/delete(id=${p.id})}" method="post" data-confirm="Delete this product listing?">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

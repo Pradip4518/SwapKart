@@ -1,0 +1,50 @@
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: swapkart-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: swapkart
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
+      MYSQL_USER: ${DB_APP_USER:-swapkart}
+      MYSQL_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env}
+    ports:
+      - "3307:3306"
+    volumes:
+      - swapkart_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: swapkart-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/swapkart?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${DB_APP_USER:-swapkart}
+      DB_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+      GOOGLE_ROUTES_API_KEY: ${GOOGLE_ROUTES_API_KEY:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      SWAPKART_SEED_DEMO_DATA: ${SWAPKART_SEED_DEMO_DATA:-false}
+      SWAPKART_ADMIN_EMAIL: ${SWAPKART_ADMIN_EMAIL:-admin@swapkart.local}
+      SWAPKART_ADMIN_PASSWORD: ${SWAPKART_ADMIN_PASSWORD:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080}
+    volumes:
+      - swapkart_uploads:/app/uploads
+
+volumes:
+  swapkart_mysql_data:
+  swapkart_uploads:

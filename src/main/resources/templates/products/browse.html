@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Browse Products')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container py-3 py-lg-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3 mb-lg-4">
+        <div>
+            <h2 class="sk-section-title mb-1">Browse Exchange Marketplace</h2>
+            <p class="text-muted small mb-0">
+                Showing <strong th:text="${results.totalElements}">0</strong> available items ready to swap.
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sk-outline d-lg-none flex-grow-1" data-bs-toggle="collapse"
+                    data-bs-target="#mobileFilterCollapse" aria-expanded="false" aria-controls="mobileFilterCollapse">
+                <i class="bi bi-sliders me-1"></i>Filters
+            </button>
+            <a th:href="@{/nearby}" class="btn btn-sk-outline flex-grow-1 flex-md-grow-0"><i class="bi bi-geo-alt me-1"></i>Map View</a>
+            <a th:href="@{/products/new}" class="btn btn-sk-primary flex-grow-1 flex-md-grow-0"><i class="bi bi-plus-lg me-1"></i>List Product</a>
+        </div>
+    </div>
+
+    <div class="row g-3 g-lg-4">
+        <!-- Filters Sidebar (collapsible on mobile/tablet) -->
+        <div class="col-lg-3">
+            <div class="collapse d-lg-block" id="mobileFilterCollapse">
+                <form th:action="@{/products}" method="get" id="filterForm" class="sk-card p-3 sticky-top" style="top:86px;">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0"><i class="bi bi-sliders me-2"></i>Filters</h6>
+                        <a th:href="@{/products}" class="small text-decoration-none text-muted">Reset</a>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold" for="filterQ">Search Keyword</label>
+                        <input id="filterQ" type="search" name="q" th:value="${q}" class="form-control form-control-sm rounded-3" placeholder="Laptop, bike, guitar...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold" for="filterCat">Category</label>
+                        <select id="filterCat" name="categoryId" class="form-select form-select-sm rounded-3">
+                            <option value="">All Categories</option>
+                            <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}" th:selected="${categoryId != null and categoryId == cat.id}"></option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold" for="filterCond">Condition</label>
+                        <select id="filterCond" name="condition" class="form-select form-select-sm rounded-3">
+                            <option value="">Any Condition</option>
+                            <option th:each="cond : ${conditions}" th:value="${cond}" th:text="${cond.displayName}" th:selected="${condition != null and condition == cond}"></option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Estimated Value (₹)</label>
+                        <div class="row g-2">
+                            <div class="col-6"><input type="number" inputmode="decimal" name="minPrice" th:value="${minPrice}" class="form-control form-control-sm rounded-3" placeholder="Min" min="0" aria-label="Minimum price"></div>
+                            <div class="col-6"><input type="number" inputmode="decimal" name="maxPrice" th:value="${maxPrice}" class="form-control form-control-sm rounded-3" placeholder="Max" min="0" aria-label="Maximum price"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold" for="filterLoc">City / Area</label>
+                        <input id="filterLoc" type="text" name="location" th:value="${location}" class="form-control form-control-sm rounded-3" placeholder="e.g., Bengaluru">
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label small fw-semibold mb-0" for="filterDist">Max Distance (km)</label>
+                            <button type="button" id="geoBtn" class="btn btn-link btn-sm p-0 text-decoration-none" style="color:#0F766E;">Locate me</button>
+                        </div>
+                        <input id="filterDist" type="number" inputmode="numeric" name="maxDistanceKm" th:value="${maxDistanceKm}" class="form-control form-control-sm rounded-3" placeholder="e.g., 15" min="1" max="500">
+                        <input type="hidden" name="lat" id="filterLat" th:value="${lat}">
+                        <input type="hidden" name="lon" id="filterLon" th:value="${lon}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold" for="filterSort">Sort By</label>
+                        <select id="filterSort" name="sort" class="form-select form-select-sm rounded-3">
+                            <option value="newest" th:selected="${sort == 'newest'}">Newest First</option>
+                            <option value="price_asc" th:selected="${sort == 'price_asc'}">Value: Low to High</option>
+                            <option value="price_desc" th:selected="${sort == 'price_desc'}">Value: High to Low</option>
+                            <option value="distance" th:selected="${sort == 'distance'}">Nearest First</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-sk-primary btn-sm w-100">Apply Filters</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Results Grid -->
+        <div class="col-lg-9">
+            <div class="sk-product-grid-3" th:if="${!results.content.isEmpty()}">
+                <div th:each="p : ${results.content}">
+                    <div th:replace="~{fragments/layout :: productCard(${p})}"></div>
+                </div>
+            </div>
+
+            <div class="sk-card sk-empty-state" th:if="${results.content.isEmpty()}">
+                <i class="bi bi-search"></i>
+                <h5 class="fw-bold text-dark">No matching products found</h5>
+                <p>Try widening your search keyword, price range, or distance radius.</p>
+                <a th:href="@{/products}" class="btn btn-sk-outline">Clear All Filters</a>
+            </div>
+
+            <!-- Pagination -->
+            <nav th:if="${results.totalPages > 1}" class="mt-4" aria-label="Product pagination">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item" th:classappend="${results.first} ? 'disabled'">
+                        <a class="page-link" th:href="@{/products(q=${q},categoryId=${categoryId},condition=${condition},minPrice=${minPrice},maxPrice=${maxPrice},location=${location},sort=${sort},page=${results.page - 1})}">Previous</a>
+                    </li>
+                    <li class="page-item" th:each="i : ${#numbers.sequence(0, results.totalPages - 1)}" th:classappend="${i == results.page} ? 'active'">
+                        <a class="page-link" th:href="@{/products(q=${q},categoryId=${categoryId},condition=${condition},minPrice=${minPrice},maxPrice=${maxPrice},location=${location},sort=${sort},page=${i})}" th:text="${i + 1}">1</a>
+                    </li>
+                    <li class="page-item" th:classappend="${results.last} ? 'disabled'">
+                        <a class="page-link" th:href="@{/products(q=${q},categoryId=${categoryId},condition=${condition},minPrice=${minPrice},maxPrice=${maxPrice},location=${location},sort=${sort},page=${results.page + 1})}">Next</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script>
+document.getElementById('geoBtn')?.addEventListener('click', () => {
+    SwapKart.useCurrentLocation((lat, lon) => {
+        document.getElementById('filterLat').value = lat.toFixed(6);
+        document.getElementById('filterLon').value = lon.toFixed(6);
+        SwapKart.showToast('Location detected! Click Apply Filters to sort by distance.', 'info');
+    });
+});
+</script>
+</body>
+</html>

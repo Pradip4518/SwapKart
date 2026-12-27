@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Exchange ' + ${exchange.referenceCode})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container py-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <a th:href="@{/exchanges}" class="small text-muted text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Back to My Exchanges</a>
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                <h2 class="fw-bold mb-0 sk-section-title" th:text="${exchange.referenceCode}">SWK-XXXX</h2>
+                <span class="sk-status-badge" th:classappend="'status-' + ${exchange.status.name()}" th:text="${exchange.statusDisplay}">REQUESTED</span>
+                <span class="badge bg-light text-dark border rounded-pill" th:text="${exchange.exchangeTypeLabel}">1 ↔ 1</span>
+            </div>
+            <div class="small text-muted mt-1">
+                Between <strong th:text="${exchange.requester.fullName}">Requester</strong> &amp; <strong th:text="${exchange.receiver.fullName}">Receiver</strong>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button th:if="${exchange.viewerCanAccept}" class="btn btn-sk-primary" id="acceptBtn"><i class="bi bi-check-lg me-1"></i>Accept Offer</button>
+            <button th:if="${exchange.viewerCanCounter}" class="btn btn-sk-outline" data-bs-toggle="modal" data-bs-target="#counterModal"><i class="bi bi-arrow-repeat me-1"></i>Counteroffer</button>
+            <button th:if="${exchange.viewerCanAccept}" class="btn btn-outline-danger" id="rejectBtn"><i class="bi bi-x-lg me-1"></i>Decline</button>
+            <button th:if="${!exchange.status.terminal}" class="btn btn-outline-secondary btn-sm" id="cancelBtn">Cancel</button>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Main Details Column -->
+        <div class="col-lg-8">
+            <!-- Current Proposed Terms -->
+            <div class="sk-card p-4 mb-4">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-3 bg-light h-100">
+                            <div class="small fw-bold text-uppercase text-success mb-2">
+                                <span th:text="${exchange.requester.fullName}">Requester</span> Offers (₹<span th:text="${#numbers.formatDecimal(exchange.totalOfferedValue,1,'COMMA',0,'POINT')}">0</span>)
+                            </div>
+                            <div th:each="item : ${exchange.offeredItems}" class="d-flex align-items-center gap-2 mb-2 bg-white p-2 rounded-3 border">
+                                <img th:if="${item.primaryImageUrl != null}" th:src="${item.primaryImageUrl}" class="rounded-2" style="width:44px;height:44px;object-fit:cover;">
+                                <div th:if="${item.primaryImageUrl == null}" class="rounded-2 bg-light d-flex align-items-center justify-content-center" style="width:44px;height:44px;"><i class="bi bi-box text-muted"></i></div>
+                                <div class="flex-grow-1 min-w-0">
+                                    <div class="fw-semibold small text-truncate" th:text="${item.name}">Item</div>
+                                    <div class="text-muted" style="font-size:0.75rem;">₹<span th:text="${#numbers.formatDecimal(item.estimatedValue,1,'COMMA',0,'POINT')}">0</span> est.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-3 bg-light h-100">
+                            <div class="small fw-bold text-uppercase text-primary mb-2">
+                                <span th:text="${exchange.receiver.fullName}">Receiver</span> Offers (₹<span th:text="${#numbers.formatDecimal(exchange.totalRequestedValue,1,'COMMA',0,'POINT')}">0</span>)
+                            </div>
+                            <div th:each="item : ${exchange.requestedItems}" class="d-flex align-items-center gap-2 mb-2 bg-white p-2 rounded-3 border">
+                                <img th:if="${item.primaryImageUrl != null}" th:src="${item.primaryImageUrl}" class="rounded-2" style="width:44px;height:44px;object-fit:cover;">
+                                <div th:if="${item.primaryImageUrl == null}" class="rounded-2 bg-light d-flex align-items-center justify-content-center" style="width:44px;height:44px;"><i class="bi bi-box text-muted"></i></div>
+                                <div class="flex-grow-1 min-w-0">
+                                    <div class="fw-semibold small text-truncate" th:text="${item.name}">Item</div>
+                                    <div class="text-muted" style="font-size:0.75rem;">₹<span th:text="${#numbers.formatDecimal(item.estimatedValue,1,'COMMA',0,'POINT')}">0</span> est.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-3 p-3 rounded-3 d-flex align-items-center justify-content-between flex-wrap gap-2" style="background:#FFFBEB;border:1px solid #FDE68A;">
+                    <div>
+                        <span class="fw-bold small"><i class="bi bi-cash-coin me-2 text-warning"></i>Cash Adjustment:</span>
+                        <span class="ms-1 small" th:text="${exchange.cashSummaryForViewer}">Direct swap</span>
+                    </div>
+                    <span class="text-muted" style="font-size:0.72rem;">Estimated values are approximations, not guaranteed market prices.</span>
+                </div>
+
+                <div th:if="${exchange.finalAgreedTerms != null}" class="mt-3 p-3 rounded-3 bg-success-subtle border border-success-subtle small">
+                    <div class="fw-bold text-success mb-1"><i class="bi bi-shield-check me-1"></i>Final Agreed Terms</div>
+                    <div th:text="${exchange.finalAgreedTerms}">Terms</div>
+                </div>
+            </div>
+
+            <!-- Meeting Arrangement & Dual Completion Confirmation -->
+            <div class="sk-card p-4 mb-4" th:if="${exchange.status.name() == 'AGREED' or exchange.status.name() == 'MEETING_ARRANGED' or exchange.status.name() == 'COMPLETED'}">
+                <h5 class="fw-bold mb-3"><i class="bi bi-calendar-check me-2" style="color:#0F766E;"></i>Meeting &amp; Completion Status</h5>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-3 border d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="small text-muted" th:text="${exchange.requester.fullName}">Requester</div>
+                                <div class="fw-bold small" th:text="${exchange.requesterConfirmed ? 'Confirmed Complete' : 'Pending Confirmation'}">Pending</div>
+                            </div>
+                            <i class="bi fs-4" th:classappend="${exchange.requesterConfirmed ? 'bi-check-circle-fill text-success' : 'bi-hourglass-split text-warning'}"></i>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-3 border d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="small text-muted" th:text="${exchange.receiver.fullName}">Receiver</div>
+                                <div class="fw-bold small" th:text="${exchange.receiverConfirmed ? 'Confirmed Complete' : 'Pending Confirmation'}">Pending</div>
+                            </div>
+                            <i class="bi fs-4" th:classappend="${exchange.receiverConfirmed ? 'bi-check-circle-fill text-success' : 'bi-hourglass-split text-warning'}"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:if="${exchange.meetingLocationName != null}" class="alert alert-info small rounded-3">
+                    <i class="bi bi-geo-alt-fill me-1"></i><strong>Meeting Spot:</strong> <span th:text="${exchange.meetingLocationName}">Spot</span>
+                    <span th:if="${exchange.meetingTime != null}"> • <strong>Time:</strong> <span th:text="${#temporals.format(exchange.meetingTime, 'dd MMM yyyy, HH:mm')}">Time</span></span>
+                    <div th:if="${exchange.meetingNotes != null}" class="mt-1" th:text="${exchange.meetingNotes}">Notes</div>
+                </div>
+
+                <div th:if="${exchange.status.name() == 'AGREED' or exchange.status.name() == 'MEETING_ARRANGED'}" class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <button type="button" class="btn btn-sk-outline w-100" data-bs-toggle="modal" data-bs-target="#meetingModal">
+                            <i class="bi bi-geo-alt me-2"></i>Arrange / Update Meeting
+                        </button>
+                    </div>
+                    <div class="col-md-6">
+                        <button th:if="${exchange.viewerCanConfirmComplete}" type="button" class="btn btn-success w-100 fw-semibold" id="completeBtn">
+                            <i class="bi bi-check2-all me-2"></i>Confirm Exchange Completed
+                        </button>
+                        <button th:unless="${exchange.viewerCanConfirmComplete}" disabled class="btn btn-outline-success w-100">
+                            Waiting for Partner Confirmation
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Leave Review CTA -->
+                <div th:if="${exchange.status.name() == 'COMPLETED' and !exchange.viewerAlreadyReviewed}" class="mt-4 pt-3 border-top">
+                    <h6 class="fw-bold mb-2"><i class="bi bi-star-fill text-warning me-2"></i>Leave a Review</h6>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Rating</label>
+                            <select id="reviewRating" class="form-select rounded-3">
+                                <option value="5">5 — Excellent</option>
+                                <option value="4">4 — Good</option>
+                                <option value="3">3 — Okay</option>
+                                <option value="2">2 — Poor</option>
+                                <option value="1">1 — Bad</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Comment</label>
+                            <input type="text" id="reviewComment" class="form-control rounded-3" placeholder="How was the swap experience?">
+                        </div>
+                        <div class="col-md-3 d-grid">
+                            <button type="button" class="btn btn-sk-primary" id="submitReviewBtn">Submit Review</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Counteroffer History Timeline -->
+            <div class="sk-card p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-clock-history me-2"></i>Offer &amp; Negotiation History</h5>
+                <div class="d-flex flex-column gap-3">
+                    <div th:each="o : ${exchange.offers}" class="p-3 rounded-3 border"
+                         th:classappend="${o.accepted} ? 'border-success bg-success-subtle' : (${o.superseded} ? 'bg-light opacity-75' : 'border-primary')">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <div>
+                                <strong class="small">Offer #<span th:text="${o.offerNumber}">1</span></strong>
+                                <span class="small text-muted">by <strong th:text="${o.proposerName}">User</strong></span>
+                                <span th:if="${o.accepted}" class="badge bg-success ms-1">Accepted</span>
+                                <span th:if="${!o.accepted and !o.superseded}" class="badge bg-primary ms-1">Active</span>
+                                <span th:if="${o.superseded}" class="badge bg-secondary ms-1">Superseded</span>
+                            </div>
+                            <small class="text-muted" th:text="${#temporals.format(o.createdAt, 'dd MMM, HH:mm')}">time</small>
+                        </div>
+                        <div class="small text-muted mb-1">
+                            Offered: ₹<span th:text="${#numbers.formatDecimal(o.totalOfferedValue,1,'COMMA',0,'POINT')}">0</span> (<span th:text="${o.offeredItems.size()}">1</span> items)
+                            ↔ Requested: ₹<span th:text="${#numbers.formatDecimal(o.totalRequestedValue,1,'COMMA',0,'POINT')}">0</span> (<span th:text="${o.requestedItems.size()}">1</span> items)
+                            • Cash: <strong th:text="${o.cashDirection.name() + ' ₹' + o.cashAmount}">NONE ₹0</strong>
+                        </div>
+                        <div th:if="${o.message != null}" class="small fst-italic mt-1">"<span th:text="${o.message}">msg</span>"</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inline Exchange Chat -->
+        <div class="col-lg-4">
+            <div class="sk-card p-3 sticky-top" style="top:86px;">
+                <h6 class="fw-bold mb-3"><i class="bi bi-chat-dots me-2" style="color:#0F766E;"></i>Exchange Chat</h6>
+                <div class="sk-chat-window mb-3" id="chatWindow">
+                    <div th:if="${exchangeMessages.isEmpty()}" class="text-center text-muted small py-5" id="emptyChatMsg">
+                        Start chatting to coordinate your swap!
+                    </div>
+                    <div th:each="m : ${exchangeMessages}" class="sk-bubble"
+                         th:classappend="${m.senderId == currentUser.id} ? 'sk-bubble-mine' : 'sk-bubble-other'">
+                        <div th:text="${m.content}">Msg</div>
+                        <div class="mt-1 opacity-75" style="font-size:0.68rem;" th:text="${#temporals.format(m.createdAt, 'HH:mm')}">12:00</div>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="chatInput" class="form-control rounded-start-3" placeholder="Type a message..." aria-label="Message text">
+                    <button type="button" id="chatSendBtn" class="btn btn-sk-primary rounded-end-3 px-3" aria-label="Send message"><i class="bi bi-send"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Counteroffer Modal -->
+<div class="modal fade" id="counterModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-fullscreen-sm-down">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">Submit Counteroffer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold" th:text="${exchange.requester.fullName} + ' Offers'">Requester Items</label>
+                        <div class="border rounded-3 p-2" style="max-height:180px;overflow-y:auto;">
+                            <div th:each="p : ${requesterProducts}" class="form-check small mb-1">
+                                <input class="form-check-input co-offered" type="checkbox" th:value="${p.id}"
+                                       th:checked="${exchange.offeredItems.![productId].contains(p.id)}" th:id="'co-off-' + ${p.id}">
+                                <label class="form-check-label" th:for="'co-off-' + ${p.id}" th:text="${p.name} + ' (₹' + ${p.estimatedValue} + ')'">Item</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold" th:text="${exchange.receiver.fullName} + ' Offers'">Receiver Items</label>
+                        <div class="border rounded-3 p-2" style="max-height:180px;overflow-y:auto;">
+                            <div th:each="p : ${receiverProducts}" class="form-check small mb-1">
+                                <input class="form-check-input co-requested" type="checkbox" th:value="${p.id}"
+                                       th:checked="${exchange.requestedItems.![productId].contains(p.id)}" th:id="'co-req-' + ${p.id}">
+                                <label class="form-check-label" th:for="'co-req-' + ${p.id}" th:text="${p.name} + ' (₹' + ${p.estimatedValue} + ')'">Item</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Cash Adjustment (from requester's perspective)</label>
+                        <select id="coCashDir" class="form-select rounded-3">
+                            <option value="NONE">No Cash Adjustment</option>
+                            <option value="PAY" th:text="${exchange.requester.fullName} + ' pays extra'">PAY</option>
+                            <option value="RECEIVE" th:text="${exchange.requester.fullName} + ' receives extra'">RECEIVE</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Amount (₹)</label>
+                        <input type="number" step="0.01" min="0" id="coCashAmt" value="0" class="form-control rounded-3">
+                    </div>
+                </div>
+                <textarea id="coMsg" class="form-control rounded-3" rows="3" placeholder="Explain your counteroffer..."></textarea>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-sk-outline" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sk-primary" id="submitCounterBtn">Send Counteroffer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Arrange Meeting Modal -->
+<div class="modal fade" id="meetingModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">Arrange Safe Meeting</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Public Meeting Location *</label>
+                    <input type="text" id="meetLoc" class="form-control rounded-3" placeholder="e.g., Third Wave Coffee, Indiranagar">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Date &amp; Time *</label>
+                    <input type="datetime-local" id="meetTime" class="form-control rounded-3">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Notes</label>
+                    <textarea id="meetNotes" class="form-control rounded-3" rows="2" placeholder="Optional landmark or instructions"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-sk-outline" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sk-primary" id="saveMeetingBtn">Save Meeting</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+<script th:inline="javascript">
+const exchangeId = /*[[${exchange.id}]]*/ 0;
+const currentUserId = /*[[${currentUser.id}]]*/ 0;
+const otherUserId = /*[[${exchange.viewerIsRequester ? exchange.receiver.id : exchange.requester.id}]]*/ 0;
+const convKey = /*[[${conversationKey}]]*/ '';
+
+document.getElementById('acceptBtn')?.addEventListener('click', () => {
+    SwapKart.confirmAction('Accept Exchange Offer', 'Accepting will reserve all products in this offer and notify your partner.', async () => {
+        try { await SwapKart.api(`/api/exchanges/${exchangeId}/accept`, { method: 'PUT' }); location.reload(); }
+        catch (e) { SwapKart.showToast(e.message, 'danger'); }
+    }, 'btn-success', 'Accept Offer');
+});
+
+document.getElementById('rejectBtn')?.addEventListener('click', () => {
+    SwapKart.confirmAction('Decline Exchange', 'Are you sure you want to decline this exchange offer?', async () => {
+        try { await SwapKart.api(`/api/exchanges/${exchangeId}/reject`, { method: 'PUT', body: { reason: 'Offer declined' } }); location.reload(); }
+        catch (e) { SwapKart.showToast(e.message, 'danger'); }
+    });
+});
+
+document.getElementById('cancelBtn')?.addEventListener('click', () => {
+    SwapKart.confirmAction('Cancel Exchange', 'Cancelling releases any reserved products back to AVAILABLE.', async () => {
+        try { await SwapKart.api(`/api/exchanges/${exchangeId}/cancel`, { method: 'PUT', body: { reason: 'Cancelled by participant' } }); location.reload(); }
+        catch (e) { SwapKart.showToast(e.message, 'danger'); }
+    });
+});
+
+document.getElementById('completeBtn')?.addEventListener('click', () => {
+    SwapKart.confirmAction('Confirm Completion', 'Confirm only after you have physically inspected and swapped the items.', async () => {
+        try { const res = await SwapKart.api(`/api/exchanges/${exchangeId}/complete`, { method: 'PUT' }); SwapKart.showToast(res.message); setTimeout(() => location.reload(), 600); }
+        catch (e) { SwapKart.showToast(e.message, 'danger'); }
+    }, 'btn-success', 'Yes, Completed');
+});
+
+document.getElementById('submitCounterBtn')?.addEventListener('click', async () => {
+    const offeredProductIds = [...document.querySelectorAll('.co-offered:checked')].map(c => Number(c.value));
+    const requestedProductIds = [...document.querySelectorAll('.co-requested:checked')].map(c => Number(c.value));
+    try {
+        await SwapKart.api(`/api/exchanges/${exchangeId}/offers`, {
+            method: 'POST',
+            body: {
+                offeredProductIds, requestedProductIds,
+                cashDirection: document.getElementById('coCashDir').value,
+                cashAmount: Number(document.getElementById('coCashAmt').value || 0),
+                message: document.getElementById('coMsg').value.trim()
+            }
+        });
+        location.reload();
+    } catch (e) { SwapKart.showToast(e.message, 'danger'); }
+});
+
+document.getElementById('saveMeetingBtn')?.addEventListener('click', async () => {
+    const loc = document.getElementById('meetLoc').value.trim();
+    const dt = document.getElementById('meetTime').value;
+    if (!loc || !dt) return SwapKart.showToast('Please enter location and time.', 'warning');
+    try {
+        await SwapKart.api(`/api/exchanges/${exchangeId}/meeting`, {
+            method: 'PUT',
+            body: { meetingLocationName: loc, meetingTime: new Date(dt).toISOString(), meetingNotes: document.getElementById('meetNotes').value.trim() }
+        });
+        location.reload();
+    } catch (e) { SwapKart.showToast(e.message, 'danger'); }
+});
+
+document.getElementById('submitReviewBtn')?.addEventListener('click', async () => {
+    try {
+        await SwapKart.api('/api/reviews', {
+            method: 'POST',
+            body: { exchangeId, rating: Number(document.getElementById('reviewRating').value), comment: document.getElementById('reviewComment').value.trim() }
+        });
+        SwapKart.showToast('Review submitted! Thank you.', 'success');
+        setTimeout(() => location.reload(), 600);
+    } catch (e) { SwapKart.showToast(e.message, 'danger'); }
+});
+
+// Real-time Exchange Chat (STOMP + REST fallback)
+function appendMsg(m) {
+    document.getElementById('emptyChatMsg')?.remove();
+    const win = document.getElementById('chatWindow');
+    const div = document.createElement('div');
+    div.className = 'sk-bubble ' + (m.senderId === currentUserId ? 'sk-bubble-mine' : 'sk-bubble-other');
+    const t = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    div.innerHTML = `<div>${SwapKart.escapeHtml(m.content)}</div><div class="mt-1 opacity-75" style="font-size:0.68rem;">${t}</div>`;
+    win.appendChild(div);
+    win.scrollTop = win.scrollHeight;
+}
+
+let stompClient = null;
+try {
+    const socket = new SockJS('/ws');
+    stompClient = Stomp.over(socket);
+    stompClient.debug = null;
+    stompClient.connect({}, () => {
+        stompClient.subscribe('/topic/chat/' + convKey, (frame) => appendMsg(JSON.parse(frame.body)));
+    });
+} catch (_) {}
+
+async function sendChat() {
+    const input = document.getElementById('chatInput');
+    const content = input.value.trim();
+    if (!content) return;
+    input.value = '';
+    try {
+        const res = await SwapKart.api('/api/messages', {
+            method: 'POST',
+            body: { recipientId: otherUserId, exchangeId, content }
+        });
+        if (!stompClient || !stompClient.connected) appendMsg(res.data);
+    } catch (e) { SwapKart.showToast(e.message, 'danger'); }
+}
+document.getElementById('chatSendBtn')?.addEventListener('click', sendChat);
+document.getElementById('chatInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
+const cw = document.getElementById('chatWindow'); if (cw) cw.scrollTop = cw.scrollHeight;
+</script>
+</body>
+</html>

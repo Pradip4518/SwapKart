@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Manage Reviews')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+<div class="container-fluid px-lg-4 py-4">
+    <div class="row g-4">
+        <div class="col-lg-2"><div th:replace="~{fragments/layout :: adminSidebar('reviews')}"></div></div>
+        <div class="col-lg-10">
+            <h3 class="fw-bold mb-3">Manage Reviews</h3>
+            <div class="sk-card p-3 sk-table-wrap">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead><tr><th>Exchange</th><th>Reviewer</th><th>Reviewee</th><th>Rating</th><th>Comment</th><th>Action</th></tr></thead>
+                    <tbody>
+                    <tr th:each="r : ${reviews.content}">
+                        <td th:text="${r.exchangeReferenceCode}">SWK</td>
+                        <td th:text="${r.reviewerName}">A</td>
+                        <td th:text="${r.revieweeName}">B</td>
+                        <td class="text-warning fw-bold"><i class="bi bi-star-fill me-1"></i><span th:text="${r.rating}">5</span></td>
+                        <td th:text="${r.comment}">Comment</td>
+                        <td>
+                            <form th:action="@{/admin/reviews/{id}/delete(id=${r.id})}" method="post" data-confirm="Delete this review?">
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

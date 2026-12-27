@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${editMode ? 'Edit Product' : 'Add Product'})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-3"><div th:replace="~{fragments/layout :: userSidebar('add-product')}"></div></div>
+        <div class="col-lg-9">
+            <div class="sk-card p-4 p-md-5">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h3 class="fw-bold mb-1" th:text="${editMode ? 'Edit Product Listing' : 'Add a New Product'}">Add Product</h3>
+                        <p class="text-muted small mb-0">
+                            Images stored via
+                            <strong th:text="${cloudinaryEnabled ? 'Cloudinary Cloud Storage' : 'local upload storage (set CLOUDINARY_* env vars for cloud)'}">storage</strong>.
+                        </p>
+                    </div>
+                </div>
+
+                <div th:if="${errorMessage}" class="alert alert-danger rounded-3 small" th:text="${errorMessage}"></div>
+
+                <form th:action="${editMode ? '/products/' + product.id + '/edit' : '/products/new'}"
+                      th:object="${productRequest}" method="post" enctype="multipart/form-data">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold small">Product Name *</label>
+                            <input type="text" th:field="*{name}" class="form-control rounded-3" placeholder="e.g., Dell Inspiron 14 Laptop" required>
+                            <div class="text-danger small" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Category *</label>
+                            <select th:field="*{categoryId}" class="form-select rounded-3" required>
+                                <option value="">Select category</option>
+                                <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
+                            </select>
+                            <div class="text-danger small" th:if="${#fields.hasErrors('categoryId')}" th:errors="*{categoryId}"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Estimated Value (₹) *</label>
+                            <input type="number" inputmode="decimal" step="0.01" min="1" th:field="*{estimatedValue}" class="form-control rounded-3" placeholder="15000" required>
+                            <div class="text-danger small" th:if="${#fields.hasErrors('estimatedValue')}" th:errors="*{estimatedValue}"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Condition *</label>
+                            <select th:field="*{condition}" class="form-select rounded-3" required>
+                                <option th:each="cond : ${conditions}" th:value="${cond}" th:text="${cond.displayName}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Listing Status</label>
+                            <select th:field="*{status}" class="form-select rounded-3">
+                                <option value="AVAILABLE">Available</option>
+                                <option value="INACTIVE">Inactive (Hidden)</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small">Description *</label>
+                            <textarea th:field="*{description}" rows="4" class="form-control rounded-3" placeholder="Share age, specs, accessories included, and any wear or defects..." required></textarea>
+                            <div class="text-danger small" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></div>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold small">What Do You Want In Exchange?</label>
+                            <input type="text" th:field="*{preferredExchangeItems}" class="form-control rounded-3" placeholder="e.g., Mountain Bike, Wireless Headphones, Kindle">
+                            <div class="form-text small">Helps our smart matching engine recommend reciprocal swaps!</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Preferred Category</label>
+                            <select th:field="*{preferredCategoryId}" class="form-select rounded-3">
+                                <option value="">Any Category</option>
+                                <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">City</label>
+                            <input type="text" th:field="*{city}" class="form-control rounded-3" placeholder="Bengaluru">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">State</label>
+                            <input type="text" th:field="*{state}" class="form-control rounded-3" placeholder="Karnataka">
+                        </div>
+                        <div class="col-md-4">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label fw-semibold small mb-0">Area / Locality</label>
+                                <button type="button" id="formGeoBtn" class="btn btn-link btn-sm p-0 text-decoration-none" style="color:#0F766E;">Detect</button>
+                            </div>
+                            <input type="text" th:field="*{locationName}" class="form-control rounded-3" placeholder="Indiranagar, Bengaluru">
+                            <input type="hidden" th:field="*{latitude}" id="prodLat">
+                            <input type="hidden" th:field="*{longitude}" id="prodLon">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small">Product Images (up to 6, JPG/PNG/WEBP, max 5 MB each)</label>
+                            <input type="file" name="images" multiple accept="image/*" class="form-control rounded-3">
+                        </div>
+                        <div class="col-12" th:if="${editMode and product.images != null and !product.images.isEmpty()}">
+                            <div class="small fw-semibold mb-2">Current Images</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <div th:each="img : ${product.images}" class="position-relative border rounded-3 p-1 bg-white">
+                                    <img th:src="${img.imageUrl}" style="width:90px;height:90px;object-fit:cover;" class="rounded-2">
+                                    <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 py-0 px-1 del-img-btn"
+                                            th:attr="data-product-id=${product.id},data-image-id=${img.id}">×</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-sk-primary px-4"><i class="bi bi-check-lg me-1"></i><span th:text="${editMode ? 'Save Changes' : 'Publish Product'}">Publish</span></button>
+                        <a th:href="@{/my-products}" class="btn btn-sk-outline">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script>
+document.getElementById('formGeoBtn')?.addEventListener('click', () => {
+    SwapKart.useCurrentLocation((lat, lon) => {
+        document.getElementById('prodLat').value = lat.toFixed(6);
+        document.getElementById('prodLon').value = lon.toFixed(6);
+        SwapKart.showToast('Coordinates captured securely (rounded publicly).', 'success');
+    });
+});
+document.querySelectorAll('.del-img-btn').forEach(btn => {
+    btn.addEventListener('click', async function () {
+        try {
+            await SwapKart.api(`/api/products/${this.dataset.productId}/images/${this.dataset.imageId}`, { method: 'DELETE' });
+            this.parentElement.remove();
+            SwapKart.showToast('Image deleted.', 'success');
+        } catch (e) { SwapKart.showToast(e.message, 'danger'); }
+    });
+});
+</script>
+</body>
+</html>

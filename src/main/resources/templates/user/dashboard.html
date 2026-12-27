@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container py-4">
+    <div class="row g-4">
+        <div class="col-lg-3"><div th:replace="~{fragments/layout :: userSidebar('dashboard')}"></div></div>
+        <div class="col-lg-9">
+            <!-- Welcome Header -->
+            <div class="sk-card p-4 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3" style="background:linear-gradient(135deg,#FFFFFF,#F0FDFA);">
+                <div class="d-flex align-items-center gap-3">
+                    <img th:if="${profile.profileImageUrl != null}" th:src="${profile.profileImageUrl}" class="sk-avatar" style="width:56px;height:56px;">
+                    <span th:if="${profile.profileImageUrl == null}" class="sk-avatar" style="width:56px;height:56px;font-size:1.4rem;"
+                          th:text="${#strings.substring(profile.fullName,0,1).toUpperCase()}">U</span>
+                    <div>
+                        <h4 class="fw-bold mb-0">Welcome back, <span th:text="${profile.fullName}">User</span>!</h4>
+                        <div class="small text-muted">
+                            <span th:text="${profile.city != null ? profile.city : 'Location not set'}">City</span> •
+                            <i class="bi bi-star-fill text-warning me-1"></i><span th:text="${profile.averageRating}">0.0</span> rating •
+                            <span th:text="${profile.completedExchangesCount}">0</span> swaps completed
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 w-100 w-md-auto">
+                    <a th:href="@{/products/new}" class="btn btn-sk-primary btn-sm px-3 flex-grow-1 flex-md-grow-0"><i class="bi bi-plus-lg me-1"></i>Add Product</a>
+                    <a th:href="@{/products}" class="btn btn-sk-outline btn-sm px-3 flex-grow-1 flex-md-grow-0">Browse</a>
+                </div>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="row g-2 g-md-3 mb-4">
+                <div class="col-6 col-md-4">
+                    <div class="sk-stat-card">
+                        <span class="sk-stat-icon" style="background:#CCFBF1;color:#0F766E;"><i class="bi bi-box-seam"></i></span>
+                        <div><div class="fs-4 fw-bold" th:text="${stats.totalProducts}">0</div><div class="small text-muted">Total Products</div></div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="sk-stat-card">
+                        <span class="sk-stat-icon" style="background:#DCFCE7;color:#15803D;"><i class="bi bi-check-circle"></i></span>
+                        <div><div class="fs-4 fw-bold" th:text="${stats.availableProducts}">0</div><div class="small text-muted">Available Items</div></div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="sk-stat-card">
+                        <span class="sk-stat-icon" style="background:#DBEAFE;color:#1D4ED8;"><i class="bi bi-arrow-left-right"></i></span>
+                        <div><div class="fs-4 fw-bold" th:text="${stats.activeExchanges}">0</div><div class="small text-muted">Active Exchanges</div></div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="sk-stat-card">
+                        <span class="sk-stat-icon" style="background:#FEF3C7;color:#B45309;"><i class="bi bi-hourglass-split"></i></span>
+                        <div><div class="fs-4 fw-bold" th:text="${stats.pendingRequests}">0</div><div class="small text-muted">Pending Requests</div></div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="sk-stat-card">
+                        <span class="sk-stat-icon" style="background:#E0E7FF;color:#4338CA;"><i class="bi bi-patch-check"></i></span>
+                        <div><div class="fs-4 fw-bold" th:text="${stats.completedExchanges}">0</div><div class="small text-muted">Completed Swaps</div></div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="sk-stat-card">
+                        <span class="sk-stat-icon" style="background:#FEE2E2;color:#B91C1C;"><i class="bi bi-x-circle"></i></span>
+                        <div><div class="fs-4 fw-bold" th:text="${stats.rejectedRequests}">0</div><div class="small text-muted">Rejected Requests</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Smart Matching Engine Section -->
+            <div class="mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+                    <div>
+                        <span class="sk-match-pill mb-1 d-inline-block"><i class="bi bi-stars me-1"></i>Smart Recommendation Engine</span>
+                        <h4 class="fw-bold mb-0">Products That Match Your Needs</h4>
+                    </div>
+                    <a th:href="@{/products}" class="small text-decoration-none flex-shrink-0" style="color:#0F766E;">Browse all →</a>
+                </div>
+                <div th:if="${smartMatches == null or smartMatches.isEmpty()}" class="sk-card p-4 text-center text-muted small">
+                    List an available product with your <strong>preferred exchange items</strong> to unlock smart reciprocal swap matches!
+                </div>
+                <div class="row g-3" th:if="${smartMatches != null and !smartMatches.isEmpty()}">
+                    <div class="col-md-6 col-xl-4" th:each="m : ${smartMatches}">
+                        <div class="sk-card p-3 h-100 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="sk-match-pill"><span th:text="${m.matchScore}">85</span>% Match</span>
+                                <small class="text-muted" th:text="${m.product.conditionDisplay}">Good</small>
+                            </div>
+                            <h6 class="fw-bold text-truncate mb-1"><a th:href="@{/products/{id}(id=${m.product.id})}" class="text-dark" th:text="${m.product.name}">Item</a></h6>
+                            <div class="sk-value-text mb-2">₹<span th:text="${#numbers.formatDecimal(m.product.estimatedValue,1,'COMMA',0,'POINT')}">0</span></div>
+                            <div class="small text-muted mb-2">Swap idea for: <strong th:text="${m.matchedWithMyProductName}">My Item</strong></div>
+                            <ul class="list-unstyled small mb-3 flex-grow-1">
+                                <li th:each="r : ${m.reasons}" class="text-success mb-1"><i class="bi bi-check2-circle me-1"></i><span th:text="${r}">Reason</span></li>
+                            </ul>
+                            <a th:href="@{/exchanges/new(targetProductId=${m.product.id})}" class="btn btn-sk-primary btn-sm w-100 mt-auto">Propose Swap</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Exchanges & Notifications -->
+            <div class="row g-4">
+                <div class="col-md-7">
+                    <div class="sk-card p-4 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="fw-bold mb-0">Recent Exchange Activity</h6>
+                            <a th:href="@{/exchanges}" class="small text-decoration-none" style="color:#0F766E;">View all</a>
+                        </div>
+                        <div class="small text-muted" th:if="${recentExchanges.isEmpty()}">No exchange activity yet.</div>
+                        <div class="d-flex flex-column gap-2">
+                            <a th:each="e : ${recentExchanges}" th:href="@{/exchanges/{id}(id=${e.id})}" class="p-2 border rounded-3 text-dark d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold small" th:text="${e.referenceCode}">SWK</div>
+                                    <div class="text-muted" style="font-size:0.75rem;" th:text="${e.exchangeTypeLabel} + ' • ' + ${e.cashSummaryForViewer}">summary</div>
+                                </div>
+                                <span class="sk-status-badge" th:classappend="'status-' + ${e.status.name()}" th:text="${e.statusDisplay}">STATUS</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <div class="sk-card p-4 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="fw-bold mb-0">Recent Notifications</h6>
+                            <a th:href="@{/notifications}" class="small text-decoration-none" style="color:#0F766E;">View all</a>
+                        </div>
+                        <div class="small text-muted" th:if="${recentNotifications.isEmpty()}">You're all caught up!</div>
+                        <div class="d-flex flex-column gap-2">
+                            <a th:each="n : ${recentNotifications}" th:href="${n.referenceUrl != null ? n.referenceUrl : '/notifications'}"
+                               class="p-2 rounded-3 border text-dark small" th:classappend="${!n.read} ? 'bg-light border-success-subtle'">
+                                <div class="fw-semibold" th:text="${n.title}">Title</div>
+                                <div class="text-muted" style="font-size:0.75rem;" th:text="${n.message}">Msg</div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

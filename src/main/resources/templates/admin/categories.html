@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Manage Categories')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+<div class="container-fluid px-lg-4 py-4">
+    <div class="row g-4">
+        <div class="col-lg-2"><div th:replace="~{fragments/layout :: adminSidebar('categories')}"></div></div>
+        <div class="col-lg-10">
+            <h3 class="fw-bold mb-3">Manage Categories</h3>
+            <form th:action="@{/admin/categories}" th:object="${newCategory}" method="post" class="sk-card p-3 mb-4">
+                <div class="row g-2 align-items-end">
+                    <div class="col-12 col-sm-6 col-md-3"><label class="small fw-semibold">Name *</label><input type="text" th:field="*{name}" class="form-control form-control-sm" required></div>
+                    <div class="col-12 col-sm-6 col-md-2"><label class="small fw-semibold">Icon class</label><input type="text" th:field="*{iconClass}" class="form-control form-control-sm" placeholder="bi-tag"></div>
+                    <div class="col-12 col-md-5"><label class="small fw-semibold">Description</label><input type="text" th:field="*{description}" class="form-control form-control-sm"></div>
+                    <div class="col-12 col-md-2 d-grid"><button type="submit" class="btn btn-sk-primary btn-sm">Add Category</button></div>
+                </div>
+            </form>
+            <div class="sk-card p-3 sk-table-wrap">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead><tr><th>Icon</th><th>Name</th><th>Slug</th><th>Products</th><th>Active</th><th>Action</th></tr></thead>
+                    <tbody>
+                    <tr th:each="c : ${categories}">
+                        <td><i class="bi fs-5" th:classappend="${c.iconClass}"></i></td>
+                        <td class="fw-semibold" th:text="${c.name}">Name</td>
+                        <td class="text-muted" th:text="${c.slug}">slug</td>
+                        <td th:text="${c.productCount}">0</td>
+                        <td><span class="badge" th:classappend="${c.active} ? 'bg-success' : 'bg-secondary'" th:text="${c.active ? 'Active' : 'Hidden'}">Active</span></td>
+                        <td>
+                            <form th:action="@{/admin/categories/{id}/delete(id=${c.id})}" method="post" class="d-inline" data-confirm="Delete this category?">
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

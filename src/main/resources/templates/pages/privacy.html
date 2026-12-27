@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Privacy Policy')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container py-5">
+    <div class="col-lg-9 mx-auto sk-card p-4 p-md-5">
+        <h2 class="fw-bold mb-3">Privacy Policy</h2>
+        <p class="text-muted small">Last updated: 2026</p>
+        <h5>1. Location Privacy</h5>
+        <p>SwapKart never exposes your exact private residential street address or full-precision coordinates on public product listings. Public maps round locations to approximate areas (~1 km).</p>
+        <h5>2. Account Security</h5>
+        <p>Passwords are stored using BCrypt hashing and never returned by any API endpoint. Session tokens are signed using JWT and delivered in HttpOnly cookies.</p>
+        <h5>3. Data Usage</h5>
+        <p>Your listings, preferences, and exchange history are used strictly to facilitate marketplace matching, messaging, safety moderation, and reviews.</p>
+        <h5>4. Uploaded Images</h5>
+        <p>Product and profile photos are validated for type and size before storage on Cloudinary (or secure local storage when cloud credentials are not configured).</p>
+    </div>
+</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

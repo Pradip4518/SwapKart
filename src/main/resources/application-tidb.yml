@@ -1,0 +1,46 @@
+# SwapKart TiDB Cloud Starter Profile
+# Activate with: --spring.profiles.active=tidb
+# Required environment variable: TIDB_PASSWORD (never hardcode or commit credentials)
+
+spring:
+  datasource:
+    url: jdbc:mysql://${TIDB_HOST:gateway01.ap-southeast-1.prod.aws.tidbcloud.com}:${TIDB_PORT:4000}/${TIDB_DATABASE:swapkart}?createDatabaseIfNotExist=true&sslMode=VERIFY_IDENTITY&enabledTLSProtocols=TLSv1.2,TLSv1.3&serverTimezone=UTC&characterEncoding=UTF-8
+    username: ${TIDB_USERNAME}
+    password: ${TIDB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: SwapKart-TiDB-Pool
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 300000
+      max-lifetime: 600000
+      keepalive-time: 120000
+      register-mbeans: false
+  jpa:
+    open-in-view: false
+    show-sql: false
+    hibernate:
+      # Non-destructive migration strategy (never use create, create-drop, or drop-and-create).
+      # After initial schema creation, you may override to 'validate' via SPRING_JPA_HIBERNATE_DDL_AUTO=validate.
+      ddl-auto: ${TIDB_DDL_AUTO:update}
+    properties:
+      hibernate:
+        # Built into hibernate-core 6.6.8.Final (extends MySQLDialect with TiDB lock/SQL nuances)
+        dialect: org.hibernate.dialect.TiDBDialect
+        format_sql: false
+        jdbc:
+          time_zone: UTC
+
+app:
+  seed:
+    # Disabled by default for TiDB so demo records are never inserted unintentionally
+    demo-data: ${SWAPKART_SEED_DEMO_DATA:false}
+
+logging:
+  level:
+    com.swapkart: INFO
+    org.hibernate.SQL: WARN
+    org.hibernate.orm.jdbc.bind: WARN
+    org.springframework.security: WARN
+    com.zaxxer.hikari: INFO

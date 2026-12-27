@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Propose Exchange')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container py-4">
+    <div class="mb-4">
+        <a th:href="@{/products/{id}(id=${targetProduct.id})}" class="small text-muted text-decoration-none">
+            <i class="bi bi-arrow-left me-1"></i>Back to <span th:text="${targetProduct.name}">Product</span>
+        </a>
+        <h2 class="fw-bold mt-2 mb-1">Build Your Exchange Proposal</h2>
+        <p class="text-muted mb-0">
+            Select <strong>one or multiple</strong> products on either side (1↔1, M↔1, 1↔M, M↔M) and optionally add a cash adjustment.
+        </p>
+    </div>
+
+    <div th:if="${myProducts == null or myProducts.isEmpty()}" class="sk-card sk-empty-state">
+        <i class="bi bi-box-seam"></i>
+        <h5 class="fw-bold text-dark">You don't have any available products to offer yet</h5>
+        <p>List at least one available product before sending an exchange request.</p>
+        <a th:href="@{/products/new}" class="btn btn-sk-primary">Add Your First Product</a>
+    </div>
+
+    <div th:unless="${myProducts == null or myProducts.isEmpty()}" class="row g-4">
+        <!-- Side A: Your Offered Products -->
+        <div class="col-lg-6">
+            <div class="sk-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-box-arrow-up-right text-success me-2"></i>What You Offer</h5>
+                    <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2" id="offeredTotalBadge">₹0</span>
+                </div>
+                <div class="d-flex flex-column gap-2" id="myProductsList">
+                    <div th:each="p : ${myProducts}" class="sk-selectable-card offered-card"
+                         th:attr="data-id=${p.id},data-value=${p.estimatedValue}">
+                        <div class="d-flex align-items-center gap-3">
+                            <input type="checkbox" class="form-check-input mt-0 offered-cb" th:value="${p.id}">
+                            <img th:if="${p.primaryImageUrl != null}" th:src="${p.primaryImageUrl}" class="rounded-2" style="width:52px;height:52px;object-fit:cover;">
+                            <div th:if="${p.primaryImageUrl == null}" class="rounded-2 bg-light d-flex align-items-center justify-content-center" style="width:52px;height:52px;"><i class="bi bi-box text-muted"></i></div>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="fw-semibold text-truncate" th:text="${p.name}">My Item</div>
+                                <div class="small text-muted" th:text="${p.categoryName} + ' • ' + ${p.conditionDisplay}">Cat</div>
+                            </div>
+                            <div class="fw-bold text-end" style="color:#0F766E;">₹<span th:text="${#numbers.formatDecimal(p.estimatedValue,1,'COMMA',0,'POINT')}">0</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Side B: Requested Products from Target Owner -->
+        <div class="col-lg-6">
+            <div class="sk-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-box-arrow-in-down-left text-primary me-2"></i>What You Request</h5>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2" id="requestedTotalBadge">₹0</span>
+                </div>
+                <p class="small text-muted mb-2">From <strong th:text="${targetProduct.owner.fullName}">Owner</strong> (bundle multiple items if you wish)</p>
+                <div class="d-flex flex-column gap-2" id="ownerProductsList">
+                    <div th:each="p : ${ownerProducts}" class="sk-selectable-card requested-card"
+                         th:classappend="${p.id == targetProduct.id} ? 'selected'"
+                         th:attr="data-id=${p.id},data-value=${p.estimatedValue}">
+                        <div class="d-flex align-items-center gap-3">
+                            <input type="checkbox" class="form-check-input mt-0 requested-cb" th:value="${p.id}"
+                                   th:checked="${p.id == targetProduct.id}">
+                            <img th:if="${p.primaryImageUrl != null}" th:src="${p.primaryImageUrl}" class="rounded-2" style="width:52px;height:52px;object-fit:cover;">
+                            <div th:if="${p.primaryImageUrl == null}" class="rounded-2 bg-light d-flex align-items-center justify-content-center" style="width:52px;height:52px;"><i class="bi bi-box text-muted"></i></div>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="fw-semibold text-truncate" th:text="${p.name}">Target Item</div>
+                                <div class="small text-muted" th:text="${p.categoryName} + ' • ' + ${p.conditionDisplay}">Cat</div>
+                            </div>
+                            <div class="fw-bold text-end text-primary">₹<span th:text="${#numbers.formatDecimal(p.estimatedValue,1,'COMMA',0,'POINT')}">0</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary & Cash Adjustment -->
+        <div class="col-12">
+            <div class="sk-card p-4 shadow-sm">
+                <h5 class="fw-bold mb-3">Value Comparison &amp; Cash Adjustment</h5>
+                <div class="row g-3 align-items-center mb-4">
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 bg-light text-center">
+                            <div class="small text-muted">Your Offered Total</div>
+                            <div class="fs-4 fw-bold" style="color:#0F766E;" id="sumOffered">₹0</div>
+                            <div class="small text-muted"><span id="countOffered">0</span> item(s)</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <div class="p-3 rounded-3 border">
+                            <div class="small text-muted">Swap Type</div>
+                            <div class="fw-bold fs-5" id="swapTypeLabel">0 ↔ 1</div>
+                            <div class="small text-muted" id="valueGapNote">Select items to compare</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 bg-light text-center">
+                            <div class="small text-muted">Requested Total</div>
+                            <div class="fs-4 fw-bold text-primary" id="sumRequested">₹0</div>
+                            <div class="small text-muted"><span id="countRequested">0</span> item(s)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold small">Optional Cash Adjustment</label>
+                        <select id="cashDirection" class="form-select rounded-3">
+                            <option value="NONE">No additional cash (Direct swap)</option>
+                            <option value="PAY">PAY — I will pay additional cash</option>
+                            <option value="RECEIVE">RECEIVE — I want to receive additional cash</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small">Cash Amount (₹)</label>
+                        <input type="number" inputmode="decimal" step="0.01" min="0" id="cashAmount" value="0" class="form-control rounded-3" disabled>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small">Disclaimer</label>
+                        <div class="small text-muted pt-1">Estimated values are user approximations, not guaranteed market prices.</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small">Proposal Message</label>
+                        <textarea id="proposalMessage" rows="3" class="form-control rounded-3" placeholder="Introduce your items, mention any extras, and suggest a convenient swap meetup..."></textarea>
+                    </div>
+                </div>
+
+                <div class="d-grid d-sm-flex justify-content-sm-end gap-2 mt-4">
+                    <a th:href="@{/products/{id}(id=${targetProduct.id})}" class="btn btn-sk-outline">Cancel</a>
+                    <button type="button" id="submitExchangeBtn" class="btn btn-sk-primary px-4">
+                        <i class="bi bi-send me-2"></i>Send Exchange Request
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script>
+function updateSummary() {
+    let offeredSum = 0, offeredCount = 0;
+    document.querySelectorAll('.offered-card').forEach(card => {
+        const cb = card.querySelector('.offered-cb');
+        card.classList.toggle('selected', cb.checked);
+        if (cb.checked) { offeredSum += Number(card.dataset.value || 0); offeredCount++; }
+    });
+    let reqSum = 0, reqCount = 0;
+    document.querySelectorAll('.requested-card').forEach(card => {
+        const cb = card.querySelector('.requested-cb');
+        card.classList.toggle('selected', cb.checked);
+        if (cb.checked) { reqSum += Number(card.dataset.value || 0); reqCount++; }
+    });
+    document.getElementById('sumOffered').textContent = SwapKart.formatINR(offeredSum);
+    document.getElementById('offeredTotalBadge').textContent = SwapKart.formatINR(offeredSum);
+    document.getElementById('countOffered').textContent = offeredCount;
+    document.getElementById('sumRequested').textContent = SwapKart.formatINR(reqSum);
+    document.getElementById('requestedTotalBadge').textContent = SwapKart.formatINR(reqSum);
+    document.getElementById('countRequested').textContent = reqCount;
+    document.getElementById('swapTypeLabel').textContent = `${offeredCount} item${offeredCount===1?'':'s'} ↔ ${reqCount} item${reqCount===1?'':'s'}`;
+
+    const diff = reqSum - offeredSum;
+    const gapEl = document.getElementById('valueGapNote');
+    if (offeredCount === 0 || reqCount === 0) {
+        gapEl.textContent = 'Select at least 1 item on each side';
+    } else if (Math.abs(diff) < 1) {
+        gapEl.textContent = 'Values are evenly matched!';
+    } else if (diff > 0) {
+        gapEl.textContent = `Requested side is ${SwapKart.formatINR(diff)} higher`;
+    } else {
+        gapEl.textContent = `Your offered side is ${SwapKart.formatINR(Math.abs(diff))} higher`;
+    }
+}
+
+document.querySelectorAll('.sk-selectable-card').forEach(card => {
+    card.addEventListener('click', (e) => {
+        if (e.target.tagName !== 'INPUT') {
+            const cb = card.querySelector('input[type="checkbox"]');
+            cb.checked = !cb.checked;
+        }
+        updateSummary();
+    });
+});
+
+document.getElementById('cashDirection')?.addEventListener('change', function () {
+    const amt = document.getElementById('cashAmount');
+    if (this.value === 'NONE') { amt.value = 0; amt.disabled = true; }
+    else { amt.disabled = false; }
+});
+
+document.getElementById('submitExchangeBtn')?.addEventListener('click', async function () {
+    const offeredProductIds = [...document.querySelectorAll('.offered-cb:checked')].map(cb => Number(cb.value));
+    const requestedProductIds = [...document.querySelectorAll('.requested-cb:checked')].map(cb => Number(cb.value));
+    if (offeredProductIds.length === 0) return SwapKart.showToast('Please select at least one product to offer.', 'warning');
+    if (requestedProductIds.length === 0) return SwapKart.showToast('Please select at least one product to request.', 'warning');
+
+    const cashDirection = document.getElementById('cashDirection').value;
+    const cashAmount = cashDirection === 'NONE' ? 0 : Number(document.getElementById('cashAmount').value || 0);
+    const message = document.getElementById('proposalMessage').value.trim();
+
+    this.disabled = true;
+    try {
+        const res = await SwapKart.api('/api/exchanges', {
+            method: 'POST',
+            body: { offeredProductIds, requestedProductIds, cashDirection, cashAmount, message }
+        });
+        SwapKart.showToast('Exchange request sent!', 'success');
+        window.location.href = '/exchanges/' + res.data.id;
+    } catch (e) {
+        this.disabled = false;
+        SwapKart.showToast(e.message, 'danger');
+    }
+});
+
+updateSummary();
+</script>
+</body>
+</html>

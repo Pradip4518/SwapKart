@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${product.name})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container py-3 py-lg-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small flex-nowrap overflow-auto mb-0" style="white-space:nowrap;">
+            <li class="breadcrumb-item"><a th:href="@{/}" class="text-muted">Home</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/products(categoryId=${product.categoryId})}" class="text-muted" th:text="${product.categoryName}">Category</a></li>
+            <li class="breadcrumb-item active text-truncate" th:text="${product.name}">Product</li>
+        </ol>
+    </nav>
+
+    <div class="row g-3 g-lg-4">
+        <!-- Gallery & Description -->
+        <div class="col-lg-7">
+            <div class="sk-card overflow-hidden mb-3 mb-lg-4">
+                <div class="sk-detail-gallery-img">
+                    <img id="mainProductImg" th:if="${product.primaryImageUrl != null}" th:src="${product.primaryImageUrl}" th:alt="${product.name}" class="w-100 h-100" style="object-fit:contain;background:#0F172A08;">
+                    <div th:if="${product.primaryImageUrl == null}" class="sk-img-placeholder">
+                        <i class="bi bi-image" style="font-size:3.5rem;"></i>
+                        <span>No image uploaded yet</span>
+                    </div>
+                    <span class="sk-status-badge position-absolute top-0 start-0 m-2 m-md-3" th:classappend="'status-' + ${product.status.name()}" th:text="${product.statusDisplay}">AVAILABLE</span>
+                </div>
+                <div class="d-flex gap-2 p-2 p-md-3 overflow-auto" th:if="${product.images != null and product.images.size() > 1}">
+                    <img th:each="img : ${product.images}" th:src="${img.imageUrl}" th:alt="${product.name}"
+                         onclick="document.getElementById('mainProductImg').src=this.src"
+                         class="rounded-3 border sk-detail-thumb">
+                </div>
+            </div>
+
+            <div class="sk-card p-3 p-md-4">
+                <h5 class="fw-bold mb-3">Product Description</h5>
+                <p class="mb-0" style="white-space: pre-line; overflow-wrap: anywhere;" th:text="${product.description}">Description</p>
+                <hr class="my-3 my-md-4">
+                <div class="row g-3 small">
+                    <div class="col-4">
+                        <div class="text-muted">Condition</div>
+                        <div class="fw-bold" th:text="${product.conditionDisplay}">Good</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted">Category</div>
+                        <div class="fw-bold text-truncate" th:text="${product.categoryName}">Electronics</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted">Views</div>
+                        <div class="fw-bold" th:text="${product.viewCount}">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Panel & Owner Info -->
+        <div class="col-lg-5">
+            <div class="sk-card p-3 p-md-4 mb-3 mb-lg-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <span class="badge bg-light text-dark border rounded-pill" th:text="${product.categoryName}">Category</span>
+                    <span th:if="${product.distanceKm != null}" class="small text-muted">
+                        <i class="bi bi-geo-alt-fill text-danger me-1"></i><span th:text="${#numbers.formatDecimal(product.distanceKm,1,1)} + ' km away'">3.2 km away</span>
+                    </span>
+                </div>
+                <h2 class="fw-bold mb-2 sk-section-title" th:text="${product.name}">Product Name</h2>
+                <div class="d-flex flex-wrap align-items-baseline gap-2 mb-2">
+                    <span class="sk-price-display">
+                        ₹<span th:text="${#numbers.formatDecimal(product.estimatedValue, 1, 'COMMA', 0, 'POINT')}">10,000</span>
+                    </span>
+                    <span class="text-muted small">Estimated swap value*</span>
+                </div>
+                <p class="small text-muted mb-3">
+                    *Estimated values are user-provided references for comparing swaps and are not guaranteed market prices.
+                </p>
+
+                <div class="p-3 rounded-3 mb-3" style="background:#F0FDFA;border:1px solid #99F6E4;">
+                    <div class="small fw-bold text-uppercase mb-1" style="color:#0F766E;"><i class="bi bi-arrow-repeat me-1"></i>Owner Wants In Exchange</div>
+                    <div class="fw-semibold" th:text="${product.preferredExchangeItems != null and !product.preferredExchangeItems.isBlank() ? product.preferredExchangeItems : 'Open to all reasonable swap offers!'}">Open to offers</div>
+                    <div th:if="${product.preferredCategoryName != null}" class="small text-muted mt-1">Preferred category: <strong th:text="${product.preferredCategoryName}"></strong></div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 text-muted small mb-4">
+                    <i class="bi bi-geo-alt-fill flex-shrink-0"></i>
+                    <span>
+                        Approximate area:
+                        <strong class="text-dark" th:text="${product.locationName != null ? product.locationName : (product.city != null ? product.city : 'Location not specified')}">Area</strong>
+                    </span>
+                </div>
+
+                <!-- Owner Actions -->
+                <div th:if="${isOwner}" class="d-grid gap-2">
+                    <a th:href="@{/products/{id}/edit(id=${product.id})}" class="btn btn-sk-primary"><i class="bi bi-pencil me-2"></i>Edit Listing</a>
+                    <form th:action="@{/products/{id}/delete(id=${product.id})}" method="post" data-confirm="Remove this product listing?" data-confirm-title="Delete Product">
+                        <button type="submit" class="btn btn-outline-danger w-100"><i class="bi bi-trash me-2"></i>Delete Listing</button>
+                    </form>
+                </div>
+
+                <!-- Visitor / Trader Actions -->
+                <div th:unless="${isOwner}" class="d-grid gap-2">
+                    <th:block th:if="${product.status.name() == 'AVAILABLE'}">
+                        <a th:if="${isAuthenticated}" th:href="@{/exchanges/new(targetProductId=${product.id})}" class="btn btn-sk-primary py-2 fs-6">
+                            <i class="bi bi-arrow-left-right me-2"></i>Send Exchange Request
+                        </a>
+                        <a th:unless="${isAuthenticated}" th:href="@{/login(next='/products/' + ${product.id})}" class="btn btn-sk-primary py-2 fs-6">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Propose Swap
+                        </a>
+                        <button th:if="${isAuthenticated}" type="button" class="btn btn-sk-outline" data-bs-toggle="modal" data-bs-target="#quickMessageModal">
+                            <i class="bi bi-chat-dots me-2"></i>Message Owner
+                        </button>
+                    </th:block>
+                    <div th:unless="${product.status.name() == 'AVAILABLE'}" class="alert alert-secondary small mb-0 text-center">
+                        This product is currently <strong th:text="${product.statusDisplay}">RESERVED</strong> and cannot accept new swap requests.
+                    </div>
+                    <button th:if="${isAuthenticated}" type="button" class="btn btn-link btn-sm text-muted text-decoration-none mt-1" data-bs-toggle="modal" data-bs-target="#reportModal">
+                        <i class="bi bi-flag me-1"></i>Report this listing
+                    </button>
+                </div>
+            </div>
+
+            <!-- Owner Profile Card -->
+            <div class="sk-card p-3 p-md-4" th:if="${product.owner != null}">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <img th:if="${product.owner.profileImageUrl != null}" th:src="${product.owner.profileImageUrl}" th:alt="${product.owner.fullName}" class="sk-avatar" style="width:52px;height:52px;">
+                    <span th:if="${product.owner.profileImageUrl == null}" class="sk-avatar" style="width:52px;height:52px;font-size:1.3rem;"
+                          th:text="${#strings.substring(product.owner.fullName,0,1).toUpperCase()}">U</span>
+                    <div class="min-w-0">
+                        <h6 class="fw-bold mb-0 text-truncate"><a th:href="@{/users/{id}(id=${product.owner.id})}" class="text-dark" th:text="${product.owner.fullName}">Owner</a></h6>
+                        <div class="small text-muted">
+                            <i class="bi bi-star-fill text-warning me-1"></i>
+                            <span th:text="${product.owner.averageRating}">0.0</span>
+                            (<span th:text="${product.owner.reviewCount}">0</span> reviews) •
+                            <span th:text="${product.owner.completedExchangesCount}">0</span> swaps
+                        </div>
+                    </div>
+                </div>
+                <p class="small text-muted mb-3" th:if="${product.owner.bio != null}" th:text="${product.owner.bio}">Bio</p>
+                <a th:href="@{/users/{id}(id=${product.owner.id})}" class="btn btn-sk-outline btn-sm w-100">View Owner Profile &amp; Listings</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Similar Products -->
+    <section class="mt-4 mt-lg-5" th:if="${similarProducts != null and !similarProducts.isEmpty()}">
+        <h4 class="fw-bold mb-3 sk-section-title">Similar Items You Might Like</h4>
+        <div class="sk-product-grid">
+            <div th:each="p : ${similarProducts}">
+                <div th:replace="~{fragments/layout :: productCard(${p})}"></div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Quick Message Modal -->
+<div class="modal fade" id="quickMessageModal" tabindex="-1" th:if="${isAuthenticated and !isOwner}">
+    <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">Message <span th:text="${product.owner.fullName}">Owner</span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <textarea id="quickMsgContent" class="form-control rounded-3" rows="5" th:placeholder="'Hi, I am interested in swapping for your ' + ${product.name} + '...'"></textarea>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-sk-outline" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sk-primary" id="sendQuickMsgBtn" th:attr="data-recipient-id=${product.owner.id}">Send Message</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report Modal -->
+<div class="modal fade" id="reportModal" tabindex="-1" th:if="${isAuthenticated and !isOwner}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">Report Listing</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold" for="reportReason">Reason</label>
+                    <select id="reportReason" class="form-select rounded-3">
+                        <option value="Suspicious or scam listing">Suspicious or scam listing</option>
+                        <option value="Counterfeit or prohibited item">Counterfeit or prohibited item</option>
+                        <option value="Misleading description or photos">Misleading description or photos</option>
+                        <option value="Duplicate or spam">Duplicate or spam</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold" for="reportDesc">Additional details</label>
+                    <textarea id="reportDesc" class="form-control rounded-3" rows="3" placeholder="Tell our moderators what looks wrong..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-sk-outline" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="submitReportBtn" th:attr="data-product-id=${product.id}">Submit Report</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script>
+document.getElementById('sendQuickMsgBtn')?.addEventListener('click', async function () {
+    const content = document.getElementById('quickMsgContent').value.trim();
+    if (!content) return SwapKart.showToast('Please enter a message.', 'warning');
+    try {
+        const res = await SwapKart.api('/api/messages', {
+            method: 'POST',
+            body: { recipientId: Number(this.dataset.recipientId), content }
+        });
+        bootstrap.Modal.getInstance(document.getElementById('quickMessageModal')).hide();
+        SwapKart.showToast('Message sent! Opening inbox...', 'success');
+        setTimeout(() => window.location.href = '/messages?conversation=' + encodeURIComponent(res.data.conversationKey), 600);
+    } catch (e) { SwapKart.showToast(e.message, 'danger'); }
+});
+
+document.getElementById('submitReportBtn')?.addEventListener('click', async function () {
+    try {
+        await SwapKart.api('/api/reports', {
+            method: 'POST',
+            body: {
+                targetType: 'PRODUCT',
+                targetId: Number(this.dataset.productId),
+                reason: document.getElementById('reportReason').value,
+                description: document.getElementById('reportDesc').value.trim()
+            }
+        });
+        bootstrap.Modal.getInstance(document.getElementById('reportModal')).hide();
+        SwapKart.showToast('Report submitted. Thank you for keeping SwapKart safe.', 'success');
+    } catch (e) { SwapKart.showToast(e.message, 'danger'); }
+});
+</script>
+</body>
+</html>
